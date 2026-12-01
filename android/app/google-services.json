@@ -1,0 +1,55 @@
+{
+  "project_info": {
+    "project_number": "455199254231",
+    "firebase_url": "https://fir-f-f6116-default-rtdb.firebaseio.com",
+    "project_id": "fir-f-f6116",
+    "storage_bucket": "fir-f-f6116.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:455199254231:android:369b7782df7dfd13377292",
+        "android_client_info": {
+          "package_name": "com.example.rentmt"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "455199254231-8il1e7buma8vn0mq37ocdv6aehlqgcdq.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.rentmt",
+            "certificate_hash": "180712029a31192c11a73412da09d980208d1221"
+          }
+        },
+        {
+          "client_id": "455199254231-aanneqmses08qqb5hdmeihb91l3s3ec9.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBkp-spZYMqRAINC6u84RRqQDSlg-vgjNc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "455199254231-aanneqmses08qqb5hdmeihb91l3s3ec9.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "455199254231-4rkuj3693s8p84rk7j307i0686qj792u.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.rentmt"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
