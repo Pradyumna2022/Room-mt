@@ -166,14 +166,13 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
                                   children: [
                                     const Spacer(),
 
-                          // App Logo Badge with Gradient Glow
+                          // App Logo Badge with Uploaded RoomP Icon
                           Center(
                             child: Container(
-                              width: 88,
-                              height: 88,
+                              width: 92,
+                              height: 92,
                               decoration: BoxDecoration(
-                                gradient: AppColors.appBarGradient,
-                                borderRadius: BorderRadius.circular(26),
+                                borderRadius: BorderRadius.circular(24),
                                 boxShadow: [
                                   BoxShadow(
                                     color: AppColors.primary.withValues(alpha: 0.28),
@@ -182,27 +181,29 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
                                   ),
                                 ],
                               ),
-                              child: const Icon(
-                                Icons.home_work_rounded,
-                                size: 46,
-                                color: Colors.white,
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(24),
+                                child: Image.asset(
+                                  'assets/images/app_icon.jpg',
+                                  fit: BoxFit.cover,
+                                ),
                               ),
                             ),
                           ),
-                          const SizedBox(height: 22),
+                          const SizedBox(height: 20),
 
                           // Simple, clear Hindi/Hinglish Headline
                           const Text(
-                            'Kirayedar & Rent Book',
+                            'RoomP',
                             textAlign: TextAlign.center,
                             style: TextStyle(
-                              fontSize: 26,
+                              fontSize: 28,
                               fontWeight: FontWeight.bold,
                               color: AppColors.textPrimary,
-                              letterSpacing: -0.3,
+                              letterSpacing: -0.2,
                             ),
                           ),
-                          const SizedBox(height: 8),
+                          const SizedBox(height: 6),
                           const Text(
                             'Apne sabhi rooms aur kirayedar ka\npoore mahine ka aasan hisab',
                             textAlign: TextAlign.center,

@@ -80,37 +80,39 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Container(
-                    padding: const EdgeInsets.all(22),
+                    width: 112,
+                    height: 112,
                     decoration: BoxDecoration(
-                      color: Colors.white,
-                      shape: BoxShape.circle,
+                      borderRadius: BorderRadius.circular(28),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withOpacity(0.2),
-                          blurRadius: 20,
+                          color: Colors.black.withValues(alpha: 0.28),
+                          blurRadius: 24,
                           offset: const Offset(0, 10),
                         ),
                       ],
                     ),
-                    child: const Icon(
-                      Icons.home_work_rounded,
-                      size: 64,
-                      color: AppColors.primary,
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(28),
+                      child: Image.asset(
+                        'assets/images/app_icon.jpg',
+                        fit: BoxFit.cover,
+                      ),
                     ),
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 22),
                   const Text(
-                    'Kirayedar Book',
+                    'RoomP',
                     style: TextStyle(
-                      fontSize: 30,
+                      fontSize: 32,
                       fontWeight: FontWeight.bold,
                       color: Colors.white,
-                      letterSpacing: 0.6,
+                      letterSpacing: 0.8,
                     ),
                   ),
                   const SizedBox(height: 8),
                   const Text(
-                    'Room & Rent ka Aasan Hisab',
+                    'Kirayedar & Rent ka Aasan Hisab',
                     style: TextStyle(
                       fontSize: 15.5,
                       color: Colors.white70,

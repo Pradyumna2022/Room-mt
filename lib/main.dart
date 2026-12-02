@@ -74,7 +74,7 @@ class LodgeManagerApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Lodge & Room Rent Manager',
+      title: 'RoomP',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         useMaterial3: true,

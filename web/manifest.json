@@ -1,11 +1,11 @@
 {
-    "name": "rentmt",
-    "short_name": "rentmt",
+    "name": "RoomP",
+    "short_name": "RoomP",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#041542",
+    "theme_color": "#041542",
+    "description": "RoomP - Kirayedar & Rent Book",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
