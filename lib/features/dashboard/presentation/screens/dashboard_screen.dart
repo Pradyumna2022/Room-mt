@@ -5,6 +5,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:rentmt/core/constants/app_colors.dart';
 import 'package:rentmt/core/services/connectivity_service.dart';
 import 'package:rentmt/core/utils/billing_cycle_helper.dart';
+import 'package:rentmt/features/access/data/models/device_access_model.dart';
+import 'package:rentmt/features/access/presentation/bloc/access_bloc.dart';
+import 'package:rentmt/features/access/presentation/bloc/access_state.dart';
 import 'package:rentmt/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:rentmt/features/auth/presentation/bloc/auth_event.dart';
 import 'package:rentmt/features/auth/presentation/screens/login_screen.dart';
@@ -188,6 +191,9 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
               const SizedBox(height: 12),
             ],
 
+            // 7-Day Demo Trial Banner (hidden automatically once device is approved)
+            _buildTrialStatusBanner(),
+
             // 4 Summary Metric Cards (2x2 Grid)
             _buildMetricsOverview(context),
             const SizedBox(height: 14),
@@ -245,6 +251,55 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildTrialStatusBanner() {
+    return BlocBuilder<AccessBloc, AccessState>(
+      builder: (context, state) {
+        if (state is! AccessResolved) return const SizedBox.shrink();
+        final access = state.access;
+        if (access.status != DeviceAccessStatus.trialActive) {
+          return const SizedBox.shrink();
+        }
+        final daysLeft = access.trialDaysRemaining;
+        return Container(
+          width: double.infinity,
+          margin: const EdgeInsets.only(bottom: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+          decoration: BoxDecoration(
+            color: AppColors.primaryLight,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: AppColors.primary.withValues(alpha: 0.25)),
+          ),
+          child: Row(
+            children: [
+              const Icon(Icons.timer_outlined, color: AppColors.primary, size: 18),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Demo Trial Active: $daysLeft ${daysLeft == 1 ? "din" : "din"} baki hain',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.primaryDark,
+                  ),
+                ),
+              ),
+              Text(
+                access.deviceId.length > 8
+                    ? 'ID: ${access.deviceId.substring(0, 8)}'
+                    : 'ID: ${access.deviceId}',
+                style: const TextStyle(
+                  fontSize: 10.5,
+                  color: AppColors.textSecondary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 

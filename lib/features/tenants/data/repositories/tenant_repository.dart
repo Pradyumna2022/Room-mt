@@ -1,41 +1,51 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:rentmt/core/services/user_firestore_service.dart';
 import 'package:rentmt/core/utils/billing_cycle_helper.dart';
 import 'package:rentmt/features/billing/data/models/payment_model.dart';
 import 'package:rentmt/features/tenants/data/models/tenant_model.dart';
 
 class TenantRepository {
-  final FirebaseFirestore _firestore;
+  final UserFirestoreService _userFirestore;
 
-  TenantRepository({FirebaseFirestore? firestore})
-      : _firestore = firestore ?? FirebaseFirestore.instance;
+  TenantRepository({
+    FirebaseFirestore? firestore,
+    FirebaseAuth? auth,
+    UserFirestoreService? userFirestore,
+  }) : _userFirestore = userFirestore ??
+            UserFirestoreService(firestore: firestore, auth: auth);
 
   CollectionReference<Map<String, dynamic>> get _tenantsCollection =>
-      _firestore.collection('tenants');
+      _userFirestore.currentUserCollection('tenants');
 
   CollectionReference<Map<String, dynamic>> get _paymentsCollection =>
-      _firestore.collection('payments');
+      _userFirestore.currentUserCollection('payments');
 
   CollectionReference<Map<String, dynamic>> get _roomsCollection =>
-      _firestore.collection('rooms');
+      _userFirestore.currentUserCollection('rooms');
 
   Stream<List<TenantModel>> getTenantsStream() {
-    return _tenantsCollection.snapshots().map((snapshot) {
-      return snapshot.docs
-          .map((doc) => TenantModel.fromMap(doc.data(), doc.id))
-          .toList()
-        // Last added kirayedar always stays on top
-        ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    return _userFirestore.watchUserCollection('tenants', (col) {
+      return col.snapshots().map((snapshot) {
+        return snapshot.docs
+            .map((doc) => TenantModel.fromMap(doc.data(), doc.id))
+            .toList()
+          // Last added kirayedar always stays on top
+          ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      });
     });
   }
 
   Stream<List<TenantModel>> getTenantsByRoomStream(String roomId) {
-    return _tenantsCollection
-        .where('roomId', isEqualTo: roomId)
-        .snapshots()
-        .map((snapshot) {
-      return snapshot.docs
-          .map((doc) => TenantModel.fromMap(doc.data(), doc.id))
-          .toList();
+    return _userFirestore.watchUserCollection('tenants', (col) {
+      return col
+          .where('roomId', isEqualTo: roomId)
+          .snapshots()
+          .map((snapshot) {
+        return snapshot.docs
+            .map((doc) => TenantModel.fromMap(doc.data(), doc.id))
+            .toList();
+      });
     });
   }
 
@@ -44,7 +54,7 @@ class TenantRepository {
     final newTenant = tenant.copyWith(id: docRef.id);
     await docRef.set(newTenant.toMap());
 
-    // Safely update or create room without failing the tenant save
+    // Safely update or create user-scoped room without failing the tenant save
     if (tenant.roomId.isNotEmpty) {
       try {
         final roomRef = _roomsCollection.doc(tenant.roomId);
@@ -65,7 +75,7 @@ class TenantRepository {
   Future<void> deleteTenant(String tenantId, String roomId) async {
     await _tenantsCollection.doc(tenantId).delete();
 
-    // Safely update room occupancy
+    // Safely update user-scoped room occupancy
     if (roomId.isNotEmpty) {
       try {
         final roomRef = _roomsCollection.doc(roomId);
@@ -81,19 +91,18 @@ class TenantRepository {
     required TenantModel tenant,
     bool advanceCycle = false,
   }) async {
-    final batch = _firestore.batch();
+    final batch = _userFirestore.firestore.batch();
 
-    // 1. Save payment record
+    // 1. Save payment record under current user's payments subcollection
     final paymentDocRef = _paymentsCollection.doc();
     batch.set(paymentDocRef, payment.toMap());
 
-    // 2. Update kirayedar financial status
+    // 2. Update kirayedar financial status under current user's tenants subcollection
     final double newPaidTotal;
     final double newDueAmount;
     DateTime newNextDueDate = tenant.nextDueDate;
 
     if (advanceCycle) {
-      // Starting next calendar month cycle (e.g. 30/12 -> 30/01)
       newNextDueDate = BillingCycleHelper.addOneMonth(tenant.nextDueDate);
       newPaidTotal = payment.amount;
       newDueAmount = tenant.monthlyRent > 0
@@ -118,13 +127,15 @@ class TenantRepository {
   }
 
   Stream<List<PaymentModel>> getPaymentsStream() {
-    return _paymentsCollection
-        .orderBy('paymentDate', descending: true)
-        .snapshots()
-        .map((snapshot) {
-      return snapshot.docs
-          .map((doc) => PaymentModel.fromMap(doc.data(), doc.id))
-          .toList();
+    return _userFirestore.watchUserCollection('payments', (col) {
+      return col
+          .orderBy('paymentDate', descending: true)
+          .snapshots()
+          .map((snapshot) {
+        return snapshot.docs
+            .map((doc) => PaymentModel.fromMap(doc.data(), doc.id))
+            .toList();
+      });
     });
   }
 }

@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'core/constants/app_colors.dart';
 import 'core/services/connectivity_service.dart';
+import 'features/access/data/repositories/device_access_repository.dart';
+import 'features/access/presentation/bloc/access_bloc.dart';
 import 'features/auth/data/repositories/auth_repository.dart';
 import 'features/auth/presentation/bloc/auth_bloc.dart';
 import 'features/auth/presentation/bloc/auth_event.dart';
@@ -42,6 +44,7 @@ Future<void> main() async {
   final authRepository = AuthRepository();
   final roomRepository = RoomRepository();
   final tenantRepository = TenantRepository();
+  final accessRepository = DeviceAccessRepository();
 
   runApp(
     MultiRepositoryProvider(
@@ -49,11 +52,15 @@ Future<void> main() async {
         RepositoryProvider.value(value: authRepository),
         RepositoryProvider.value(value: roomRepository),
         RepositoryProvider.value(value: tenantRepository),
+        RepositoryProvider.value(value: accessRepository),
       ],
       child: MultiBlocProvider(
         providers: [
           BlocProvider<AuthBloc>(
             create: (_) => AuthBloc(authRepository: authRepository)..add(CheckAuthStatus()),
+          ),
+          BlocProvider<AccessBloc>(
+            create: (_) => AccessBloc(repository: accessRepository),
           ),
           BlocProvider<RoomBloc>(
             create: (_) => RoomBloc(roomRepository: roomRepository)..add(LoadRooms()),

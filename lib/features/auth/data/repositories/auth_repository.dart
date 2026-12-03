@@ -17,9 +17,10 @@ class AuthRepository {
   User? get currentUser => _firebaseAuth.currentUser;
 
   Future<UserCredential?> signInWithGoogle() async {
-    // On Chrome/Web, Firebase Auth's signInWithPopup works out-of-the-box without requiring GIS meta tags
+    // On Chrome/Web, Firebase Auth's signInWithPopup works out-of-the-box and prompts account picker
     if (kIsWeb) {
-      final googleProvider = GoogleAuthProvider();
+      final googleProvider = GoogleAuthProvider()
+        ..setCustomParameters({'prompt': 'select_account'});
       return await _firebaseAuth.signInWithPopup(googleProvider);
     }
 
