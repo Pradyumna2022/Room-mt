@@ -21,6 +21,7 @@ class AccessBloc extends Bloc<AccessEvent, AccessState> {
       : _repository = repository,
         super(AccessInitial()) {
     on<CheckDeviceAccess>(_onCheckDeviceAccess);
+    on<SubmitActivationRequest>(_onSubmitActivationRequest);
     on<_AccessUpdated>((event, emit) => emit(AccessResolved(event.access)));
   }
 
@@ -44,6 +45,36 @@ class AccessBloc extends Bloc<AccessEvent, AccessState> {
         }
       },
     );
+  }
+
+  Future<void> _onSubmitActivationRequest(
+    SubmitActivationRequest event,
+    Emitter<AccessState> emit,
+  ) async {
+    final current = state;
+    if (current is! AccessResolved) return;
+
+    emit(AccessResolved(current.access, isSubmittingRequest: true));
+    try {
+      await _repository.submitActivationRequest(
+        phone: event.phone,
+        name: event.name,
+      );
+      emit(AccessResolved(
+        current.access.copyWith(
+          activationRequested: true,
+          requestPhone: event.phone.trim(),
+          requestName: event.name?.trim() ?? '',
+        ),
+        isSubmittingRequest: false,
+      ));
+    } catch (e) {
+      emit(AccessResolved(
+        current.access,
+        isSubmittingRequest: false,
+        requestError: e.toString(),
+      ));
+    }
   }
 
   @override

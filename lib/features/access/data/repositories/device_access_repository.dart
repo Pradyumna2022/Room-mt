@@ -248,4 +248,30 @@ class DeviceAccessRepository {
       );
     }
   }
+
+  /// Submits a 1-tap activation request with the user's 10-digit phone number
+  /// directly to Firestore `devices/{deviceId}` so the admin can call and approve.
+  Future<void> submitActivationRequest({
+    required String phone,
+    String? name,
+  }) async {
+    final user = _auth.currentUser;
+    final info = await getDeviceInfo();
+    final trimmedPhone = phone.trim();
+    final trimmedName = (name != null && name.trim().isNotEmpty)
+        ? name.trim()
+        : (user?.displayName ?? '');
+
+    await _devicesCollection.doc(info.deviceId).set({
+      'deviceId': info.deviceId,
+      'deviceModel': info.deviceModel,
+      'lastUid': user?.uid ?? '',
+      'lastEmail': user?.email ?? '',
+      'activationRequested': true,
+      'requestPhone': trimmedPhone,
+      'requestName': trimmedName,
+      'requestedAt': FieldValue.serverTimestamp(),
+      'lastActiveAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true)).timeout(const Duration(seconds: 8));
+  }
 }

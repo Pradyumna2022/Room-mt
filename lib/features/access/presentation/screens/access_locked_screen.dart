@@ -9,51 +9,93 @@ import 'package:rentmt/core/theme/widgets/theme_toggle_button.dart';
 import 'package:rentmt/features/access/data/models/device_access_model.dart';
 import 'package:rentmt/features/access/presentation/bloc/access_bloc.dart';
 import 'package:rentmt/features/access/presentation/bloc/access_event.dart';
+import 'package:rentmt/features/access/presentation/bloc/access_state.dart';
 import 'package:rentmt/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:rentmt/features/auth/presentation/bloc/auth_event.dart';
 import 'package:rentmt/features/auth/presentation/screens/login_screen.dart';
 
-class AccessLockedScreen extends StatelessWidget {
+class AccessLockedScreen extends StatefulWidget {
   final DeviceAccessModel access;
 
   const AccessLockedScreen({super.key, required this.access});
 
   @override
+  State<AccessLockedScreen> createState() => _AccessLockedScreenState();
+}
+
+class _AccessLockedScreenState extends State<AccessLockedScreen> {
+  final _formKey = GlobalKey<FormState>();
+  final _phoneController = TextEditingController();
+
+  @override
+  void dispose() {
+    _phoneController.dispose();
+    super.dispose();
+  }
+
+  void _submitRequest() {
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+    FocusScope.of(context).unfocus();
+    context.read<AccessBloc>().add(
+          SubmitActivationRequest(phone: _phoneController.text.trim()),
+        );
+  }
+
+  @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final p = context.palette;
-    final String title;
-    final String subtitle;
-    final IconData icon;
-    final Color accentColor;
-    final Color accentBg;
 
-    switch (access.status) {
-      case DeviceAccessStatus.clockTampered:
-        title = l10n.clockTamperedTitle;
-        subtitle = l10n.clockTamperedSubtitle;
-        icon = Icons.schedule_rounded;
-        accentColor = p.warningOnSoft;
-        accentBg = p.warningSoftBg;
-        break;
-      case DeviceAccessStatus.blocked:
-        title = l10n.appBlockedTitle;
-        subtitle = l10n.appBlockedSubtitle;
-        icon = Icons.block_rounded;
-        accentColor = p.dangerOnSoft;
-        accentBg = p.dangerSoftBg;
-        break;
-      case DeviceAccessStatus.trialExpired:
-      default:
-        title = l10n.trialExpiredTitle;
-        subtitle = l10n.trialExpiredSubtitle;
-        icon = Icons.lock_clock_rounded;
-        accentColor = p.dangerOnSoft;
-        accentBg = p.dangerSoftBg;
-        break;
-    }
+    return BlocConsumer<AccessBloc, AccessState>(
+      listener: (context, state) {
+        if (state is AccessResolved && state.requestError != null) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(context.readL10n.activationRequestFailed),
+              behavior: SnackBarBehavior.floating,
+              backgroundColor: AppColors.danger,
+            ),
+          );
+        }
+      },
+      builder: (context, state) {
+        final currentAccess =
+            state is AccessResolved ? state.access : widget.access;
+        final isSubmitting =
+            state is AccessResolved && state.isSubmittingRequest;
 
-    return Scaffold(
+        final String title;
+        final String subtitle;
+        final IconData icon;
+        final Color accentColor;
+        final Color accentBg;
+
+        switch (currentAccess.status) {
+          case DeviceAccessStatus.clockTampered:
+            title = l10n.clockTamperedTitle;
+            subtitle = l10n.clockTamperedSubtitle;
+            icon = Icons.schedule_rounded;
+            accentColor = p.warningOnSoft;
+            accentBg = p.warningSoftBg;
+            break;
+          case DeviceAccessStatus.blocked:
+            title = l10n.appBlockedTitle;
+            subtitle = l10n.appBlockedSubtitle;
+            icon = Icons.block_rounded;
+            accentColor = p.dangerOnSoft;
+            accentBg = p.dangerSoftBg;
+            break;
+          case DeviceAccessStatus.trialExpired:
+          default:
+            title = l10n.trialExpiredTitle;
+            subtitle = l10n.trialExpiredSubtitle;
+            icon = Icons.lock_clock_rounded;
+            accentColor = p.dangerOnSoft;
+            accentBg = p.dangerSoftBg;
+            break;
+        }
+
+        return Scaffold(
       backgroundColor: p.background,
       body: SafeArea(
         child: Stack(
@@ -109,7 +151,169 @@ class AccessLockedScreen extends StatelessWidget {
                       height: 1.45,
                     ),
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 18),
+
+                  if (currentAccess.status == DeviceAccessStatus.trialExpired) ...[
+                    if (!currentAccess.activationRequested)
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: p.surfaceElevated,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: AppColors.success.withValues(alpha: 0.35),
+                          ),
+                        ),
+                        child: Form(
+                          key: _formKey,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                l10n.requestActivationTitle,
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.bold,
+                                  color: p.textPrimary,
+                                ),
+                              ),
+                              const SizedBox(height: 10),
+                              TextFormField(
+                                controller: _phoneController,
+                                keyboardType: TextInputType.phone,
+                                maxLength: 10,
+                                inputFormatters: [
+                                  FilteringTextInputFormatter.digitsOnly,
+                                  LengthLimitingTextInputFormatter(10),
+                                ],
+                                style: TextStyle(
+                                  color: p.textPrimary,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                                decoration: InputDecoration(
+                                  counterText: '',
+                                  hintText: l10n.requestPhoneHint,
+                                  hintStyle: TextStyle(color: p.textMuted),
+                                  prefixIcon: const Icon(
+                                    Icons.phone_android_rounded,
+                                    color: AppColors.success,
+                                  ),
+                                  filled: true,
+                                  fillColor: p.inputFill,
+                                  contentPadding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 12,
+                                  ),
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                    borderSide: BorderSide(color: p.border),
+                                  ),
+                                  enabledBorder: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                    borderSide: BorderSide(color: p.border),
+                                  ),
+                                ),
+                                validator: (val) {
+                                  final v = (val ?? '').trim();
+                                  if (v.length != 10) {
+                                    return l10n.errMobileTenDigits;
+                                  }
+                                  return null;
+                                },
+                              ),
+                              const SizedBox(height: 12),
+                              SizedBox(
+                                width: double.infinity,
+                                height: 46,
+                                child: ElevatedButton.icon(
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: AppColors.success,
+                                    foregroundColor: Colors.white,
+                                    elevation: 0,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                  ),
+                                  onPressed:
+                                      isSubmitting ? null : _submitRequest,
+                                  icon: isSubmitting
+                                      ? const SizedBox(
+                                          width: 18,
+                                          height: 18,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2.2,
+                                            color: Colors.white,
+                                          ),
+                                        )
+                                      : const Icon(
+                                          Icons.send_rounded,
+                                          size: 18,
+                                        ),
+                                  label: Text(
+                                    l10n.submitActivationRequestButton,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 14,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      )
+                    else
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: p.successSoftBg,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: AppColors.success.withValues(alpha: 0.4),
+                          ),
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Icon(
+                              Icons.check_circle_rounded,
+                              color: p.successOnSoft,
+                              size: 22,
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    l10n.activationRequestSentTitle,
+                                    style: TextStyle(
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.bold,
+                                      color: p.successOnSoft,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 3),
+                                  Text(
+                                    l10n.activationRequestSentDesc(
+                                      currentAccess.requestPhone,
+                                    ),
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: p.textPrimary,
+                                      height: 1.35,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    const SizedBox(height: 14),
+                  ],
 
                   // Device ID Card so client can share screenshot / code for approval
                   Container(
@@ -136,7 +340,7 @@ class AccessLockedScreen extends StatelessWidget {
                           children: [
                             Flexible(
                               child: SelectableText(
-                                access.deviceId,
+                                currentAccess.deviceId,
                                 style: const TextStyle(
                                   fontSize: 14,
                                   fontWeight: FontWeight.bold,
@@ -155,7 +359,7 @@ class AccessLockedScreen extends StatelessWidget {
                               padding: EdgeInsets.zero,
                               onPressed: () {
                                 Clipboard.setData(
-                                    ClipboardData(text: access.deviceId));
+                                    ClipboardData(text: currentAccess.deviceId));
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   SnackBar(
                                     content: Text(context.readL10n.deviceCodeCopied),
@@ -169,10 +373,10 @@ class AccessLockedScreen extends StatelessWidget {
                             ),
                           ],
                         ),
-                        if (access.deviceModel.isNotEmpty) ...[
+                        if (currentAccess.deviceModel.isNotEmpty) ...[
                           const SizedBox(height: 2),
                           Text(
-                            access.deviceModel,
+                            currentAccess.deviceModel,
                             style: const TextStyle(
                               fontSize: 11,
                               color: AppColors.textMuted,
@@ -250,5 +454,7 @@ class AccessLockedScreen extends StatelessWidget {
     ),
   ),
 );
+      },
+    );
   }
 }

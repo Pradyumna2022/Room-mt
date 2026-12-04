@@ -218,6 +218,36 @@ class AppStrings {
         en: 'Logout',
         ta: 'வெளியேறு',
       );
+  String get requestActivationTitle => _pick(
+        hi: 'एक्टिवेशन के लिए अपना मोबाइल नंबर डालें',
+        en: 'Enter Mobile Number to Activate',
+        ta: 'செயல்படுத்த உங்கள் மொபைல் எண்ணை உள்ளிடவும்',
+      );
+  String get requestPhoneHint => _pick(
+        hi: '10 अंकों का मोबाइल नंबर',
+        en: '10-digit mobile number',
+        ta: '10 இலக்க மொபைல் எண்',
+      );
+  String get submitActivationRequestButton => _pick(
+        hi: 'एक्टिवेशन रिक्वेस्ट भेजें',
+        en: 'Send Activation Request',
+        ta: 'செயல்படுத்தல் கோரிக்கை அனுப்பு',
+      );
+  String get activationRequestSentTitle => _pick(
+        hi: 'रिक्वेस्ट भेज दी गई है!',
+        en: 'Activation Request Sent!',
+        ta: 'கோரிக்கை அனுப்பப்பட்டது!',
+      );
+  String activationRequestSentDesc(String phone) => _pick(
+        hi: 'एडमिन जल्द ही आपके नंबर ($phone) पर कॉल करके प्लान एक्टिवेट करेंगे।',
+        en: 'Admin will call you shortly on $phone to activate your plan.',
+        ta: 'உங்கள் திட்டத்தைச் செயல்படுத்த நிர்வாகி விரைவில் $phone என்ற எண்ணில் அழைப்பார்.',
+      );
+  String get activationRequestFailed => _pick(
+        hi: 'रिक्वेस्ट नहीं भेजी जा सकी। इंटरनेट चेक करके फिर से प्रयास करें।',
+        en: 'Could not send request. Please check your internet and try again.',
+        ta: 'கோரிக்கையை அனுப்ப முடியவில்லை. இணையத்தைச் சரிபார்த்து மீண்டும் முயலவும்.',
+      );
 
   // ==================== Dashboard Screen ====================
   String hiUser(String firstName) => _pick(

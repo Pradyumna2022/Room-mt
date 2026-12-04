@@ -14,9 +14,15 @@ class AccessChecking extends AccessState {}
 
 class AccessResolved extends AccessState {
   final DeviceAccessModel access;
+  final bool isSubmittingRequest;
+  final String? requestError;
 
-  const AccessResolved(this.access);
+  const AccessResolved(
+    this.access, {
+    this.isSubmittingRequest = false,
+    this.requestError,
+  });
 
   @override
-  List<Object?> get props => [access];
+  List<Object?> get props => [access, isSubmittingRequest, requestError];
 }

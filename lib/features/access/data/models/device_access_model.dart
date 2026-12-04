@@ -19,6 +19,9 @@ class DeviceAccessModel extends Equatable {
   final DateTime trialEndsAt;
   final bool clockTampered;
   final bool authRevoked;
+  final bool activationRequested;
+  final String requestPhone;
+  final String requestName;
 
   const DeviceAccessModel({
     required this.deviceId,
@@ -30,6 +33,9 @@ class DeviceAccessModel extends Equatable {
     required this.trialEndsAt,
     this.clockTampered = false,
     this.authRevoked = false,
+    this.activationRequested = false,
+    this.requestPhone = '',
+    this.requestName = '',
   });
 
   int get trialDaysRemaining {
@@ -78,6 +84,30 @@ class DeviceAccessModel extends Equatable {
       trialEndsAt: parseDate(map['trialEndsAt']),
       clockTampered: clockTampered,
       authRevoked: authRevoked,
+      activationRequested: (map['activationRequested'] ?? false) as bool,
+      requestPhone: (map['requestPhone'] ?? '') as String,
+      requestName: (map['requestName'] ?? '') as String,
+    );
+  }
+
+  DeviceAccessModel copyWith({
+    bool? activationRequested,
+    String? requestPhone,
+    String? requestName,
+  }) {
+    return DeviceAccessModel(
+      deviceId: deviceId,
+      deviceModel: deviceModel,
+      firstEmail: firstEmail,
+      lastEmail: lastEmail,
+      isApproved: isApproved,
+      isBlocked: isBlocked,
+      trialEndsAt: trialEndsAt,
+      clockTampered: clockTampered,
+      authRevoked: authRevoked,
+      activationRequested: activationRequested ?? this.activationRequested,
+      requestPhone: requestPhone ?? this.requestPhone,
+      requestName: requestName ?? this.requestName,
     );
   }
 
@@ -92,5 +122,8 @@ class DeviceAccessModel extends Equatable {
         trialEndsAt,
         clockTampered,
         authRevoked,
+        activationRequested,
+        requestPhone,
+        requestName,
       ];
 }
