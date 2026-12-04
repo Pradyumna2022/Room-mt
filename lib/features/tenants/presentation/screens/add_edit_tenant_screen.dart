@@ -4,6 +4,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import 'package:rentmt/core/constants/app_colors.dart';
+import 'package:rentmt/core/localization/bloc/language_bloc.dart';
+import 'package:rentmt/core/theme/app_theme_palette.dart';
 import 'package:rentmt/core/utils/billing_cycle_helper.dart';
 import 'package:rentmt/features/tenants/data/models/tenant_model.dart';
 import 'package:rentmt/features/tenants/presentation/bloc/tenant_bloc.dart';
@@ -75,6 +77,8 @@ class _AddEditTenantScreenState extends State<AddEditTenantScreen> {
   }
 
   Future<void> _pickCheckInDate() async {
+    final p = context.palette;
+    final isDark = context.isDark;
     final picked = await showDatePicker(
       context: context,
       initialDate: _checkInDate,
@@ -83,14 +87,21 @@ class _AddEditTenantScreenState extends State<AddEditTenantScreen> {
       builder: (context, child) {
         return Theme(
           data: Theme.of(context).copyWith(
-            colorScheme: const ColorScheme.light(
-              primary: AppColors.primary,
-              onPrimary: Colors.white,
-              surface: Colors.white,
-              onSurface: AppColors.textPrimary,
-            ),
+            colorScheme: isDark
+                ? ColorScheme.dark(
+                    primary: AppColors.primary,
+                    onPrimary: Colors.white,
+                    surface: p.surface,
+                    onSurface: p.textPrimary,
+                  )
+                : ColorScheme.light(
+                    primary: AppColors.primary,
+                    onPrimary: Colors.white,
+                    surface: p.surface,
+                    onSurface: p.textPrimary,
+                  ),
             datePickerTheme: DatePickerThemeData(
-              backgroundColor: Colors.white,
+              backgroundColor: p.surface,
               surfaceTintColor: Colors.transparent,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(24),
@@ -165,8 +176,8 @@ class _AddEditTenantScreenState extends State<AddEditTenantScreen> {
               Expanded(
                 child: Text(
                   isEditing
-                      ? 'Kirayedar details update ho gayi!'
-                      : 'Kirayedar ${kirayedar.name} add ho gaye!',
+                      ? context.readL10n.tenantUpdatedSnack
+                      : context.readL10n.tenantAddedSnack(kirayedar.name),
                 ),
               ),
             ],
@@ -183,23 +194,26 @@ class _AddEditTenantScreenState extends State<AddEditTenantScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final p = context.palette;
+    final isDark = context.isDark;
     final fullRent = double.tryParse(_fullRentController.text.trim()) ?? 0.0;
     final paid = double.tryParse(_paidAmountController.text.trim()) ?? 0.0;
     final remaining = (fullRent - paid).clamp(0.0, 999999.0);
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: p.background,
       appBar: PreferredSize(
         preferredSize: const Size.fromHeight(76),
         child: Container(
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: p.surface,
             borderRadius: const BorderRadius.vertical(
               bottom: Radius.circular(24),
             ),
             boxShadow: [
               BoxShadow(
-                color: const Color(0xFF0F172A).withValues(alpha: 0.06),
+                color: Colors.black.withValues(alpha: isDark ? 0.28 : 0.06),
                 blurRadius: 16,
                 offset: const Offset(0, 6),
               ),
@@ -209,7 +223,8 @@ class _AddEditTenantScreenState extends State<AddEditTenantScreen> {
             backgroundColor: Colors.transparent,
             elevation: 0,
             scrolledUnderElevation: 0,
-            systemOverlayStyle: SystemUiOverlayStyle.dark,
+            systemOverlayStyle:
+                isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
             toolbarHeight: 74,
             leadingWidth: 64,
             leading: Padding(
@@ -225,16 +240,16 @@ class _AddEditTenantScreenState extends State<AddEditTenantScreen> {
                     width: 42,
                     height: 42,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF3F6FC),
+                      color: p.inputFill,
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(
-                        color: AppColors.border.withValues(alpha: 0.9),
+                        color: p.border.withValues(alpha: 0.9),
                       ),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.arrow_back_ios_new_rounded,
                       size: 18,
-                      color: AppColors.textPrimary,
+                      color: p.textPrimary,
                     ),
                   ),
                 ),
@@ -245,22 +260,22 @@ class _AddEditTenantScreenState extends State<AddEditTenantScreen> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  isEditing ? 'Kirayedar Edit Karein' : 'Naya Kirayedar Add',
-                  style: const TextStyle(
+                  isEditing ? l10n.editTenantTitle : l10n.addTenantTitle,
+                  style: TextStyle(
                     fontWeight: FontWeight.w800,
                     fontSize: 17.5,
-                    color: AppColors.textPrimary,
+                    color: p.textPrimary,
                     letterSpacing: -0.2,
                   ),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   isEditing
-                      ? 'Details & rent update karein'
-                      : 'Room kab liya, bijli meter & rent bharein',
-                  style: const TextStyle(
+                      ? l10n.editTenantSubtitle
+                      : l10n.addTenantSubtitle,
+                  style: TextStyle(
                     fontSize: 11.5,
-                    color: AppColors.textSecondary,
+                    color: p.textSecondary,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -279,7 +294,7 @@ class _AddEditTenantScreenState extends State<AddEditTenantScreen> {
             children: [
               // SECTION 1: Compact Tenant, Room & Electricity Card (2 fields per row)
               _buildCushionedSection(
-                title: 'Kirayedar, Room & Bijli',
+                title: l10n.sectionTenantRoomMeter,
                 icon: Icons.badge_outlined,
                 iconBg: AppColors.primaryLight,
                 iconColor: AppColors.primary,
@@ -291,12 +306,12 @@ class _AddEditTenantScreenState extends State<AddEditTenantScreen> {
                         Expanded(
                           child: _buildInputField(
                             controller: _nameController,
-                            label: 'Naam *',
-                            hint: 'Rahul Sharma',
+                            label: l10n.fieldNameLabel,
+                            hint: l10n.fieldNameHint,
                             icon: Icons.person_outline_rounded,
                             validator: (val) =>
                                 (val == null || val.trim().isEmpty)
-                                    ? 'Naam zaroori hai'
+                                    ? context.readL10n.errNameRequired
                                     : null,
                           ),
                         ),
@@ -304,7 +319,7 @@ class _AddEditTenantScreenState extends State<AddEditTenantScreen> {
                         Expanded(
                           child: _buildInputField(
                             controller: _phoneController,
-                            label: 'Mobile (10 Digit)',
+                            label: l10n.fieldMobileLabel,
                             hint: '9876543210',
                             icon: Icons.phone_outlined,
                             keyboardType: TextInputType.phone,
@@ -315,7 +330,7 @@ class _AddEditTenantScreenState extends State<AddEditTenantScreen> {
                             validator: (val) {
                               final phone = val?.trim() ?? '';
                               if (phone.isNotEmpty && phone.length != 10) {
-                                return '10 digit daalein';
+                                return context.readL10n.errMobileTenDigits;
                               }
                               return null;
                             },
@@ -330,8 +345,8 @@ class _AddEditTenantScreenState extends State<AddEditTenantScreen> {
                         Expanded(
                           child: _buildInputField(
                             controller: _roomNameController,
-                            label: 'Room / Bed',
-                            hint: 'Room 101',
+                            label: l10n.fieldRoomBedLabel,
+                            hint: l10n.fieldRoomBedHint,
                             icon: Icons.meeting_room_outlined,
                           ),
                         ),
@@ -339,8 +354,8 @@ class _AddEditTenantScreenState extends State<AddEditTenantScreen> {
                         Expanded(
                           child: _buildInputField(
                             controller: _meterController,
-                            label: 'Bijli Meter (Unit)',
-                            hint: 'e.g. 1420',
+                            label: l10n.fieldMeterLabel,
+                            hint: l10n.fieldMeterHint,
                             icon: Icons.electric_bolt_rounded,
                             keyboardType: const TextInputType.numberWithOptions(
                               decimal: true,
@@ -361,7 +376,7 @@ class _AddEditTenantScreenState extends State<AddEditTenantScreen> {
 
               // SECTION 2: Room Aane Ki Tarikh & Billing Cycle Card
               _buildCushionedSection(
-                title: 'Room Aane Ki Tarikh & Cycle',
+                title: l10n.sectionRoomDateCycle,
                 icon: Icons.calendar_month_rounded,
                 iconBg: const Color(0xFFE0F2FE),
                 iconColor: const Color(0xFF0284C7),
@@ -371,7 +386,7 @@ class _AddEditTenantScreenState extends State<AddEditTenantScreen> {
 
               // SECTION 3: Rent & Payment Details Card (2 fields in 1 row)
               _buildCushionedSection(
-                title: 'Kiraya / Rent Hisab',
+                title: l10n.sectionRentCalc,
                 icon: Icons.account_balance_wallet_outlined,
                 iconBg: AppColors.successBg,
                 iconColor: AppColors.successText,
@@ -384,8 +399,8 @@ class _AddEditTenantScreenState extends State<AddEditTenantScreen> {
                         Expanded(
                           child: _buildInputField(
                             controller: _fullRentController,
-                            label: 'Pura Kiraya (₹) *',
-                            hint: 'e.g. 2300',
+                            label: l10n.fieldFullRentLabel,
+                            hint: l10n.fieldFullRentHint,
                             icon: Icons.receipt_long_outlined,
                             keyboardType: TextInputType.number,
                             formatters: [
@@ -394,7 +409,7 @@ class _AddEditTenantScreenState extends State<AddEditTenantScreen> {
                             validator: (val) {
                               final n = double.tryParse(val?.trim() ?? '');
                               if (n == null || n <= 0) {
-                                return 'Kiraya daalein';
+                                return context.readL10n.errRentRequired;
                               }
                               return null;
                             },
@@ -404,8 +419,8 @@ class _AddEditTenantScreenState extends State<AddEditTenantScreen> {
                         Expanded(
                           child: _buildInputField(
                             controller: _paidAmountController,
-                            label: 'Abhi Diya (₹)',
-                            hint: 'e.g. 500',
+                            label: l10n.fieldPaidNowLabel,
+                            hint: l10n.fieldPaidNowHint,
                             icon: Icons.currency_rupee_rounded,
                             keyboardType: TextInputType.number,
                             formatters: [
@@ -419,7 +434,7 @@ class _AddEditTenantScreenState extends State<AddEditTenantScreen> {
                               final enteredPaid =
                                   double.tryParse(val?.trim() ?? '') ?? 0.0;
                               if (rent > 0 && enteredPaid > rent) {
-                                return '₹${rent.toStringAsFixed(0)} se zyada nahi';
+                                return context.readL10n.errPaidExceedsRent(rent);
                               }
                               return null;
                             },
@@ -436,7 +451,7 @@ class _AddEditTenantScreenState extends State<AddEditTenantScreen> {
                         runSpacing: 8,
                         children: [
                           _buildQuickActionChip(
-                            label: 'Pura Jama (₹${fullRent.toStringAsFixed(0)})',
+                            label: l10n.chipFullPaidQuick(fullRent),
                             icon: Icons.done_all_rounded,
                             isSelected: paid == fullRent,
                             accentColor: AppColors.successText,
@@ -448,7 +463,7 @@ class _AddEditTenantScreenState extends State<AddEditTenantScreen> {
                             },
                           ),
                           _buildQuickActionChip(
-                            label: 'Aadha (₹${(fullRent / 2).round()})',
+                            label: l10n.chipHalfPaidQuick((fullRent / 2).round()),
                             icon: Icons.pie_chart_outline_rounded,
                             isSelected: (paid - (fullRent / 2).round()).abs() < 1,
                             accentColor: AppColors.primary,
@@ -460,7 +475,7 @@ class _AddEditTenantScreenState extends State<AddEditTenantScreen> {
                             },
                           ),
                           _buildQuickActionChip(
-                            label: 'Abhi ₹0 Diya',
+                            label: l10n.chipZeroPaidQuick,
                             icon: Icons.schedule_rounded,
                             isSelected: paid == 0,
                             accentColor: AppColors.warningText,
@@ -486,7 +501,7 @@ class _AddEditTenantScreenState extends State<AddEditTenantScreen> {
 
               // Hyper-Liquid Animated Submit Button
               _LiquidSubmitButton(
-                label: isEditing ? 'Changes Save Karein' : 'Kirayedar Add Karein',
+                label: isEditing ? l10n.saveChangesButton : l10n.addTenantSubmitButton,
                 icon: isEditing
                     ? Icons.check_circle_outline_rounded
                     : Icons.person_add_alt_1_rounded,
@@ -506,27 +521,30 @@ class _AddEditTenantScreenState extends State<AddEditTenantScreen> {
     required Color iconColor,
     required Widget child,
   }) {
+    final p = context.palette;
     return Container(
       padding: const EdgeInsets.all(13),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Colors.white, Color(0xFFF6F9FE)],
+        gradient: LinearGradient(
+          colors: [p.cardGradientStart, p.cardGradientEnd],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(22),
         border: Border.all(
-          color: Colors.white.withValues(alpha: 0.95),
+          color: context.isDark
+              ? p.border
+              : Colors.white.withValues(alpha: 0.95),
           width: 1.5,
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.white.withValues(alpha: 0.96),
+            color: p.topHighlightShadow,
             blurRadius: 10,
             offset: const Offset(-4, -4),
           ),
           BoxShadow(
-            color: const Color(0xFFC4D0E2).withValues(alpha: 0.55),
+            color: p.bottomDepthShadow,
             blurRadius: 16,
             offset: const Offset(5, 7),
           ),
@@ -549,10 +567,10 @@ class _AddEditTenantScreenState extends State<AddEditTenantScreen> {
               const SizedBox(width: 10),
               Text(
                 title,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 14.5,
                   fontWeight: FontWeight.w800,
-                  color: AppColors.textPrimary,
+                  color: p.textPrimary,
                   letterSpacing: -0.1,
                 ),
               ),
@@ -566,6 +584,8 @@ class _AddEditTenantScreenState extends State<AddEditTenantScreen> {
   }
 
   Widget _buildCalendarSection() {
+    final l10n = context.l10n;
+    final p = context.palette;
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final yesterday = today.subtract(const Duration(days: 1));
@@ -596,15 +616,15 @@ class _AddEditTenantScreenState extends State<AddEditTenantScreen> {
           child: Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: const Color(0xFFF1F5FC),
+              color: p.inputFill,
               borderRadius: BorderRadius.circular(16),
               border: Border.all(
-                color: AppColors.primary.withValues(alpha: 0.22),
+                color: AppColors.primary.withValues(alpha: 0.25),
                 width: 1.3,
               ),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.white.withValues(alpha: 0.9),
+                  color: p.topHighlightShadow,
                   blurRadius: 6,
                   offset: const Offset(-2, -2),
                 ),
@@ -621,7 +641,7 @@ class _AddEditTenantScreenState extends State<AddEditTenantScreen> {
                 Container(
                   width: 50,
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: p.surface,
                     borderRadius: BorderRadius.circular(13),
                     boxShadow: [
                       BoxShadow(
@@ -657,8 +677,8 @@ class _AddEditTenantScreenState extends State<AddEditTenantScreen> {
                         padding: const EdgeInsets.symmetric(vertical: 5),
                         child: Text(
                           DateFormat('dd').format(_checkInDate),
-                          style: const TextStyle(
-                            color: AppColors.textPrimary,
+                          style: TextStyle(
+                            color: p.textPrimary,
                             fontSize: 18,
                             fontWeight: FontWeight.w900,
                             height: 1.0,
@@ -673,21 +693,21 @@ class _AddEditTenantScreenState extends State<AddEditTenantScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'Room Kab Aaye (Aane Ki Tarikh)',
+                      Text(
+                        l10n.roomArrivalDateLabel,
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
-                          color: AppColors.textSecondary,
+                          color: p.textSecondary,
                         ),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         DateFormat('dd MMMM, yyyy').format(_checkInDate),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontWeight: FontWeight.w800,
                           fontSize: 14.5,
-                          color: AppColors.textPrimary,
+                          color: p.textPrimary,
                         ),
                       ),
                       const SizedBox(height: 4),
@@ -696,16 +716,18 @@ class _AddEditTenantScreenState extends State<AddEditTenantScreen> {
                           Icon(
                             Icons.autorenew_rounded,
                             size: 12,
-                            color: AppColors.primary.withValues(alpha: 0.85),
+                            color: p.primaryOnSoft,
                           ),
                           const SizedBox(width: 4),
                           Flexible(
                             child: Text(
-                              'Agla Rent Due: ${DateFormat('dd MMM yyyy').format(nextDuePreview)}',
-                              style: const TextStyle(
+                              l10n.nextRentDueLine(
+                                DateFormat('dd MMM yyyy').format(nextDuePreview),
+                              ),
+                              style: TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w700,
-                                color: AppColors.primary,
+                                color: p.primaryOnSoft,
                               ),
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -722,7 +744,7 @@ class _AddEditTenantScreenState extends State<AddEditTenantScreen> {
                     vertical: 7,
                   ),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: p.surface,
                     borderRadius: BorderRadius.circular(11),
                     border: Border.all(
                       color: AppColors.primary.withValues(alpha: 0.25),
@@ -735,21 +757,21 @@ class _AddEditTenantScreenState extends State<AddEditTenantScreen> {
                       ),
                     ],
                   ),
-                  child: const Row(
+                  child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(
                         Icons.edit_calendar_rounded,
                         size: 15,
-                        color: AppColors.primary,
+                        color: p.primaryOnSoft,
                       ),
-                      SizedBox(width: 4),
+                      const SizedBox(width: 4),
                       Text(
-                        'Badlein',
+                        l10n.changeButton,
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.bold,
-                          color: AppColors.primary,
+                          color: p.primaryOnSoft,
                         ),
                       ),
                     ],
@@ -766,7 +788,7 @@ class _AddEditTenantScreenState extends State<AddEditTenantScreen> {
           runSpacing: 8,
           children: [
             _buildQuickActionChip(
-              label: 'Aaj (${DateFormat('d MMM').format(today)})',
+              label: l10n.chipToday(DateFormat('d MMM').format(today)),
               icon: Icons.today_rounded,
               isSelected: isToday,
               accentColor: AppColors.primary,
@@ -777,7 +799,7 @@ class _AddEditTenantScreenState extends State<AddEditTenantScreen> {
               },
             ),
             _buildQuickActionChip(
-              label: 'Kal (${DateFormat('d MMM').format(yesterday)})',
+              label: l10n.chipYesterday(DateFormat('d MMM').format(yesterday)),
               icon: Icons.history_rounded,
               isSelected: isYesterday,
               accentColor: const Color(0xFF0284C7),
@@ -788,7 +810,7 @@ class _AddEditTenantScreenState extends State<AddEditTenantScreen> {
               },
             ),
             _buildQuickActionChip(
-              label: '1 Tarikh (${DateFormat('d MMM').format(firstOfMonth)})',
+              label: l10n.chipFirstOfMonth(DateFormat('d MMM').format(firstOfMonth)),
               icon: Icons.event_available_rounded,
               isSelected: isFirstOfMonth,
               accentColor: const Color(0xFF6D28D9),
@@ -815,6 +837,13 @@ class _AddEditTenantScreenState extends State<AddEditTenantScreen> {
     required Color bgColor,
     required VoidCallback onTap,
   }) {
+    final p = context.palette;
+    final resolvedBg = context.isDark
+        ? accentColor.withValues(alpha: 0.22)
+        : bgColor;
+    final resolvedText = context.isDark && isSelected
+        ? Colors.white
+        : (isSelected ? accentColor : p.textPrimary);
     return InkWell(
       borderRadius: BorderRadius.circular(12),
       onTap: onTap,
@@ -822,12 +851,12 @@ class _AddEditTenantScreenState extends State<AddEditTenantScreen> {
         duration: const Duration(milliseconds: 180),
         padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
         decoration: BoxDecoration(
-          color: isSelected ? bgColor : const Color(0xFFF3F6FC),
+          color: isSelected ? resolvedBg : p.inputFill,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
             color: isSelected
-                ? accentColor.withValues(alpha: 0.45)
-                : AppColors.border,
+                ? accentColor.withValues(alpha: 0.55)
+                : p.border,
             width: isSelected ? 1.4 : 1.0,
           ),
           boxShadow: isSelected
@@ -846,7 +875,7 @@ class _AddEditTenantScreenState extends State<AddEditTenantScreen> {
             Icon(
               icon,
               size: 14,
-              color: isSelected ? accentColor : AppColors.textSecondary,
+              color: isSelected ? accentColor : p.textSecondary,
             ),
             const SizedBox(width: 5),
             Text(
@@ -854,7 +883,7 @@ class _AddEditTenantScreenState extends State<AddEditTenantScreen> {
               style: TextStyle(
                 fontSize: 11.5,
                 fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-                color: isSelected ? accentColor : AppColors.textPrimary,
+                color: resolvedText,
               ),
             ),
           ],
@@ -868,6 +897,8 @@ class _AddEditTenantScreenState extends State<AddEditTenantScreen> {
     double paid,
     double remaining,
   ) {
+    final l10n = context.l10n;
+    final p = context.palette;
     final isOverPaid = paid > fullRent;
     final isFullPaid = !isOverPaid && remaining <= 0;
     final ratio = fullRent > 0 ? (paid / fullRent).clamp(0.0, 1.0) : 0.0;
@@ -880,10 +911,10 @@ class _AddEditTenantScreenState extends State<AddEditTenantScreen> {
       padding: const EdgeInsets.all(13),
       decoration: BoxDecoration(
         color: isOverPaid
-            ? AppColors.dangerBg
+            ? p.dangerSoftBg
             : (isFullPaid
-                ? AppColors.successBg.withValues(alpha: 0.72)
-                : const Color(0xFFFFF8E7)),
+                ? p.successSoftBg.withValues(alpha: 0.85)
+                : p.warningSoftBg.withValues(alpha: 0.85)),
         borderRadius: BorderRadius.circular(15),
         border: Border.all(
           color: accentColor.withValues(alpha: 0.35),
@@ -899,16 +930,16 @@ class _AddEditTenantScreenState extends State<AddEditTenantScreen> {
               Expanded(
                 child: Text(
                   isOverPaid
-                      ? 'Jama amount pura kiraya (₹${fullRent.toStringAsFixed(0)}) se zyada hai!'
-                      : '₹${fullRent.toStringAsFixed(0)} me se ₹${paid.toStringAsFixed(0)} jama',
+                      ? l10n.previewOverpaidWarning(fullRent)
+                      : l10n.previewPaidSummary(fullRent, paid),
                   style: TextStyle(
                     fontWeight: FontWeight.w800,
                     fontSize: isOverPaid ? 12 : 13,
                     color: isOverPaid
-                        ? AppColors.dangerText
+                        ? p.dangerOnSoft
                         : (isFullPaid
-                            ? AppColors.successText
-                            : AppColors.textPrimary),
+                            ? p.successOnSoft
+                            : p.textPrimary),
                   ),
                 ),
               ),
@@ -919,7 +950,7 @@ class _AddEditTenantScreenState extends State<AddEditTenantScreen> {
                   vertical: 4,
                 ),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: p.surface,
                   borderRadius: BorderRadius.circular(10),
                   border: Border.all(
                     color: accentColor.withValues(alpha: 0.3),
@@ -927,18 +958,18 @@ class _AddEditTenantScreenState extends State<AddEditTenantScreen> {
                 ),
                 child: Text(
                   isOverPaid
-                      ? '+₹${(paid - fullRent).toStringAsFixed(0)} Zyada'
+                      ? l10n.extraAmountBadge(paid - fullRent)
                       : (isFullPaid
-                          ? 'Full Paid ✓'
-                          : '₹${remaining.toStringAsFixed(0)} Baki'),
+                          ? l10n.fullPaidBadge
+                          : l10n.dueBadgeAmount(remaining)),
                   style: TextStyle(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w800,
                     color: isOverPaid
-                        ? AppColors.dangerText
+                        ? p.dangerOnSoft
                         : (isFullPaid
-                            ? AppColors.successText
-                            : AppColors.dangerText),
+                            ? p.successOnSoft
+                            : p.dangerOnSoft),
                   ),
                 ),
               ),
@@ -977,39 +1008,40 @@ class _AddEditTenantScreenState extends State<AddEditTenantScreen> {
     List<TextInputFormatter>? formatters,
     String? Function(String?)? validator,
   }) {
+    final p = context.palette;
     return TextFormField(
       controller: controller,
       keyboardType: keyboardType,
       inputFormatters: formatters,
-      style: const TextStyle(
+      style: TextStyle(
         fontSize: 13.5,
         fontWeight: FontWeight.w700,
-        color: AppColors.textPrimary,
+        color: p.textPrimary,
       ),
       decoration: InputDecoration(
         isDense: true,
         labelText: label,
-        labelStyle: const TextStyle(
+        labelStyle: TextStyle(
           fontSize: 12,
           fontWeight: FontWeight.w600,
-          color: AppColors.textSecondary,
+          color: p.textSecondary,
         ),
-        floatingLabelStyle: const TextStyle(
+        floatingLabelStyle: TextStyle(
           fontSize: 12,
           fontWeight: FontWeight.w800,
-          color: AppColors.primary,
+          color: p.primaryOnSoft,
         ),
         hintText: hint,
         hintStyle: TextStyle(
           fontSize: 12.5,
           fontWeight: FontWeight.w500,
-          color: AppColors.textSecondary.withValues(alpha: 0.60),
+          color: p.textMuted,
         ),
         helperText: helperText,
         helperMaxLines: 2,
-        helperStyle: const TextStyle(
+        helperStyle: TextStyle(
           fontSize: 10.5,
-          color: AppColors.textSecondary,
+          color: p.textSecondary,
         ),
         errorStyle: const TextStyle(fontSize: 10.5),
         prefixIcon: Padding(
@@ -1018,28 +1050,28 @@ class _AddEditTenantScreenState extends State<AddEditTenantScreen> {
             width: 28,
             height: 28,
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: p.surface,
               borderRadius: BorderRadius.circular(8),
               border: Border.all(
-                color: AppColors.primary.withValues(alpha: 0.16),
+                color: AppColors.primary.withValues(alpha: 0.22),
               ),
             ),
-            child: Icon(icon, color: AppColors.primary, size: 15.5),
+            child: Icon(icon, color: p.primaryOnSoft, size: 15.5),
           ),
         ),
         prefixIconConstraints: const BoxConstraints(minWidth: 42, minHeight: 34),
         prefixText: prefixText,
         filled: true,
-        fillColor: const Color(0xFFF3F6FC),
+        fillColor: p.inputFill,
         contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(15),
-          borderSide: const BorderSide(color: AppColors.border),
+          borderSide: BorderSide(color: p.border),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(15),
           borderSide: BorderSide(
-            color: const Color(0xFFD5DFEE).withValues(alpha: 0.9),
+            color: p.border,
             width: 1.2,
           ),
         ),

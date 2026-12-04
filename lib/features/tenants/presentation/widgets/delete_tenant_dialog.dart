@@ -3,6 +3,8 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:rentmt/core/constants/app_colors.dart';
+import 'package:rentmt/core/localization/bloc/language_bloc.dart';
+import 'package:rentmt/core/theme/app_theme_palette.dart';
 import 'package:rentmt/core/utils/billing_cycle_helper.dart';
 import 'package:rentmt/features/tenants/data/models/tenant_model.dart';
 
@@ -12,14 +14,14 @@ class DeleteTenantDialog extends StatefulWidget {
   final TenantModel tenant;
   final double effectiveDue;
   final VoidCallback onConfirmDelete;
-  final String confirmLabel;
+  final bool isCheckout;
 
   const DeleteTenantDialog({
     super.key,
     required this.tenant,
     required this.effectiveDue,
     required this.onConfirmDelete,
-    this.confirmLabel = 'Haan, Delete',
+    this.isCheckout = false,
   });
 
   /// Shows the animated modal dialog with a blurred backdrop.
@@ -28,7 +30,7 @@ class DeleteTenantDialog extends StatefulWidget {
     required TenantModel tenant,
     required double effectiveDue,
     required VoidCallback onConfirmDelete,
-    String confirmLabel = 'Haan, Delete',
+    bool isCheckout = false,
   }) {
     return showGeneralDialog(
       context: context,
@@ -39,7 +41,7 @@ class DeleteTenantDialog extends StatefulWidget {
       pageBuilder: (ctx, anim1, anim2) => DeleteTenantDialog(
         tenant: tenant,
         effectiveDue: effectiveDue,
-        confirmLabel: confirmLabel,
+        isCheckout: isCheckout,
         onConfirmDelete: () {
           Navigator.pop(ctx);
           onConfirmDelete();
@@ -92,6 +94,8 @@ class _DeleteTenantDialogState extends State<DeleteTenantDialog>
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final p = context.palette;
     final tenant = widget.tenant;
     final due = widget.effectiveDue;
     final hasDue = due > 0;
@@ -110,7 +114,7 @@ class _DeleteTenantDialogState extends State<DeleteTenantDialog>
               margin: const EdgeInsets.symmetric(horizontal: 24),
               constraints: const BoxConstraints(maxWidth: 365),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: p.surface,
                 borderRadius: BorderRadius.circular(28),
                 border: Border.all(
                   color: AppColors.danger.withValues(alpha: 0.22),
@@ -133,11 +137,11 @@ class _DeleteTenantDialogState extends State<DeleteTenantDialog>
                     Container(
                       width: double.infinity,
                       padding: const EdgeInsets.symmetric(vertical: 20),
-                      decoration: const BoxDecoration(
+                      decoration: BoxDecoration(
                         gradient: LinearGradient(
                           colors: [
-                            Color(0xFFFFF5F5),
-                            Color(0xFFFEE2E2),
+                            p.dangerSoftBg,
+                            p.surface,
                           ],
                           begin: Alignment.topCenter,
                           end: Alignment.bottomCenter,
@@ -173,16 +177,16 @@ class _DeleteTenantDialogState extends State<DeleteTenantDialog>
                                     height: 62,
                                     decoration: BoxDecoration(
                                       shape: BoxShape.circle,
-                                      gradient: const LinearGradient(
+                                      gradient: LinearGradient(
                                         colors: [
-                                          Colors.white,
-                                          Color(0xFFFFF1F2),
+                                          p.surface,
+                                          p.dangerSoftBg.withValues(alpha: 0.7),
                                         ],
                                         begin: Alignment.topLeft,
                                         end: Alignment.bottomRight,
                                       ),
                                       border: Border.all(
-                                        color: Colors.white,
+                                        color: p.surface,
                                         width: 2.2,
                                       ),
                                       boxShadow: [
@@ -213,23 +217,23 @@ class _DeleteTenantDialogState extends State<DeleteTenantDialog>
                       padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
                       child: Column(
                         children: [
-                          const Text(
-                            'Kirayedar Delete Karein?',
+                          Text(
+                            l10n.deleteDialogTitle,
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               fontSize: 18.5,
                               fontWeight: FontWeight.w800,
-                              color: AppColors.textPrimary,
+                              color: p.textPrimary,
                               letterSpacing: -0.2,
                             ),
                           ),
                           const SizedBox(height: 6),
-                          const Text(
-                            'Ye record register se permanently hat jayega. Wapas nahi aayega.',
+                          Text(
+                            l10n.deleteDialogWarning,
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               fontSize: 12.5,
-                              color: AppColors.textSecondary,
+                              color: p.textSecondary,
                               height: 1.35,
                             ),
                           ),
@@ -239,10 +243,10 @@ class _DeleteTenantDialogState extends State<DeleteTenantDialog>
                           Container(
                             padding: const EdgeInsets.all(13),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFF4F7FC),
+                              color: p.surfaceElevated,
                               borderRadius: BorderRadius.circular(18),
                               border: Border.all(
-                                color: AppColors.border,
+                                color: p.border,
                                 width: 1.1,
                               ),
                             ),
@@ -282,11 +286,10 @@ class _DeleteTenantDialogState extends State<DeleteTenantDialog>
                                                   maxLines: 1,
                                                   overflow:
                                                       TextOverflow.ellipsis,
-                                                  style: const TextStyle(
+                                                  style: TextStyle(
                                                     fontWeight: FontWeight.w800,
                                                     fontSize: 14.5,
-                                                    color:
-                                                        AppColors.textPrimary,
+                                                    color: p.textPrimary,
                                                   ),
                                                 ),
                                               ),
@@ -300,19 +303,18 @@ class _DeleteTenantDialogState extends State<DeleteTenantDialog>
                                                     vertical: 2,
                                                   ),
                                                   decoration: BoxDecoration(
-                                                    color: AppColors.roomTagBg,
+                                                    color: p.roomTagBg,
                                                     borderRadius:
                                                         BorderRadius.circular(
                                                             7),
                                                   ),
                                                   child: Text(
                                                     tenant.roomNumber,
-                                                    style: const TextStyle(
+                                                    style: TextStyle(
                                                       fontSize: 10.5,
                                                       fontWeight:
                                                           FontWeight.bold,
-                                                      color:
-                                                          AppColors.roomTagText,
+                                                      color: p.roomTagText,
                                                     ),
                                                   ),
                                                 ),
@@ -321,10 +323,13 @@ class _DeleteTenantDialogState extends State<DeleteTenantDialog>
                                           ),
                                           const SizedBox(height: 2),
                                           Text(
-                                            'Room Aaya: ${BillingCycleHelper.formatDate(tenant.checkInDate)}',
-                                            style: const TextStyle(
+                                            l10n.roomJoinedShort(
+                                              BillingCycleHelper.formatDate(
+                                                  tenant.checkInDate),
+                                            ),
+                                            style: TextStyle(
                                               fontSize: 11.5,
-                                              color: AppColors.textSecondary,
+                                              color: p.textSecondary,
                                               fontWeight: FontWeight.w500,
                                             ),
                                           ),
@@ -338,24 +343,26 @@ class _DeleteTenantDialogState extends State<DeleteTenantDialog>
                                   children: [
                                     Expanded(
                                       child: _buildAmountChip(
-                                        label: 'Jama Kiya',
+                                        context: context,
+                                        label: l10n.paidChipLabel,
                                         amount:
                                             '₹${tenant.paidAmount.toStringAsFixed(0)}',
-                                        color: AppColors.successText,
-                                        bgColor: AppColors.successBg,
+                                        color: p.successOnSoft,
+                                        bgColor: p.successSoftBg,
                                       ),
                                     ),
                                     const SizedBox(width: 8),
                                     Expanded(
                                       child: _buildAmountChip(
-                                        label: 'Baki Rent',
+                                        context: context,
+                                        label: l10n.dueChipLabel,
                                         amount: '₹${due.toStringAsFixed(0)}',
                                         color: hasDue
-                                            ? AppColors.dangerText
-                                            : AppColors.successText,
+                                            ? p.dangerOnSoft
+                                            : p.successOnSoft,
                                         bgColor: hasDue
-                                            ? AppColors.dangerBg
-                                            : AppColors.successBg,
+                                            ? p.dangerSoftBg
+                                            : p.successSoftBg,
                                       ),
                                     ),
                                   ],
@@ -373,7 +380,7 @@ class _DeleteTenantDialogState extends State<DeleteTenantDialog>
                                 vertical: 8,
                               ),
                               decoration: BoxDecoration(
-                                color: AppColors.warningBg,
+                                color: p.warningSoftBg,
                                 borderRadius: BorderRadius.circular(12),
                                 border: Border.all(
                                   color:
@@ -382,19 +389,19 @@ class _DeleteTenantDialogState extends State<DeleteTenantDialog>
                               ),
                               child: Row(
                                 children: [
-                                  const Icon(
+                                  Icon(
                                     Icons.warning_amber_rounded,
-                                    color: AppColors.warningText,
+                                    color: p.warningOnSoft,
                                     size: 16,
                                   ),
                                   const SizedBox(width: 7),
                                   Expanded(
                                     child: Text(
-                                      '₹${due.toStringAsFixed(0)} baki rent abhi vasoolna baki hai!',
-                                      style: const TextStyle(
+                                      l10n.dueRemainingAlert(due),
+                                      style: TextStyle(
                                         fontSize: 11.5,
                                         fontWeight: FontWeight.w700,
-                                        color: AppColors.warningText,
+                                        color: p.warningOnSoft,
                                       ),
                                     ),
                                   ),
@@ -418,19 +425,19 @@ class _DeleteTenantDialogState extends State<DeleteTenantDialog>
                                   child: Container(
                                     height: 46,
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFFF1F5F9),
+                                      color: p.surfaceMuted,
                                       borderRadius: BorderRadius.circular(14),
                                       border: Border.all(
-                                        color: AppColors.border,
+                                        color: p.border,
                                       ),
                                     ),
-                                    child: const Center(
+                                    child: Center(
                                       child: Text(
-                                        'Nahi, Cancel',
+                                        l10n.noCancelButton,
                                         style: TextStyle(
                                           fontWeight: FontWeight.w700,
                                           fontSize: 13.5,
-                                          color: AppColors.textPrimary,
+                                          color: p.textPrimary,
                                         ),
                                       ),
                                     ),
@@ -476,12 +483,17 @@ class _DeleteTenantDialogState extends State<DeleteTenantDialog>
                                           size: 18,
                                         ),
                                         const SizedBox(width: 6),
-                                        Text(
-                                          widget.confirmLabel,
-                                          style: const TextStyle(
-                                            fontWeight: FontWeight.w800,
-                                            fontSize: 13.5,
-                                            color: Colors.white,
+                                        Flexible(
+                                          child: Text(
+                                            widget.isCheckout
+                                                ? l10n.checkoutButton
+                                                : l10n.yesDeleteButton,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                              fontWeight: FontWeight.w800,
+                                              fontSize: 13.5,
+                                              color: Colors.white,
+                                            ),
                                           ),
                                         ),
                                       ],
@@ -505,27 +517,29 @@ class _DeleteTenantDialogState extends State<DeleteTenantDialog>
   }
 
   Widget _buildAmountChip({
+    required BuildContext context,
     required String label,
     required String amount,
     required Color color,
     required Color bgColor,
   }) {
+    final p = context.palette;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: p.surface,
         borderRadius: BorderRadius.circular(11),
-        border: Border.all(color: color.withValues(alpha: 0.22)),
+        border: Border.all(color: color.withValues(alpha: 0.25)),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Text(
             label,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w600,
-              color: AppColors.textSecondary,
+              color: p.textSecondary,
             ),
           ),
           Container(

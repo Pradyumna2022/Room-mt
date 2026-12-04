@@ -2,6 +2,10 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:rentmt/core/constants/app_colors.dart';
+import 'package:rentmt/core/localization/bloc/language_bloc.dart';
+import 'package:rentmt/core/localization/widgets/language_switcher_button.dart';
+import 'package:rentmt/core/theme/app_theme_palette.dart';
+import 'package:rentmt/core/theme/widgets/theme_toggle_button.dart';
 import 'package:rentmt/features/access/presentation/widgets/access_gate.dart';
 import 'package:rentmt/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:rentmt/features/auth/presentation/bloc/auth_event.dart';
@@ -118,7 +122,7 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
     if (_loginSuccess) return;
     final name = (state.user.displayName != null && state.user.displayName!.isNotEmpty)
         ? state.user.displayName!.split(' ').first
-        : 'Dost';
+        : context.readL10n.friendFallback;
 
     setState(() {
       _loginSuccess = true;
@@ -155,8 +159,11 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final p = context.palette;
+    final isDark = context.isDark;
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: p.background,
       body: BlocConsumer<AuthBloc, AuthState>(
         listener: (context, state) {
           if (state is Authenticated) {
@@ -164,7 +171,7 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
           } else if (state is AuthError) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: Text('Login nahi ho paya: ${state.message}'),
+                content: Text(context.readL10n.loginFailed(state.message)),
                 behavior: SnackBarBehavior.floating,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                 backgroundColor: AppColors.danger,
@@ -187,13 +194,19 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
                     fit: StackFit.expand,
                     children: [
                       Container(
-                        decoration: const BoxDecoration(
+                        decoration: BoxDecoration(
                           gradient: LinearGradient(
-                            colors: [
-                              Color(0xFFFFFFFF),
-                              Color(0xFFF1F5F9),
-                              Color(0xFFEFF6FF),
-                            ],
+                            colors: isDark
+                                ? const [
+                                    Color(0xFF0B1120),
+                                    Color(0xFF111827),
+                                    Color(0xFF0F172A),
+                                  ]
+                                : const [
+                                    Color(0xFFFFFFFF),
+                                    Color(0xFFF1F5F9),
+                                    Color(0xFFEFF6FF),
+                                  ],
                             begin: Alignment.topCenter,
                             end: Alignment.bottomCenter,
                           ),
@@ -278,7 +291,7 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
                                           ),
                                         ),
                                         const SizedBox(width: 14),
-                                        const Column(
+                                        Column(
                                           crossAxisAlignment: CrossAxisAlignment.start,
                                           children: [
                                             Text(
@@ -286,15 +299,15 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
                                               style: TextStyle(
                                                 fontSize: 28,
                                                 fontWeight: FontWeight.w800,
-                                                color: AppColors.textPrimary,
+                                                color: p.textPrimary,
                                                 letterSpacing: -0.3,
                                               ),
                                             ),
                                             Text(
-                                              'Smart Room Management',
+                                              l10n.smartRoomManagement,
                                               style: TextStyle(
                                                 fontSize: 13.5,
-                                                color: AppColors.textSecondary,
+                                                color: p.textSecondary,
                                                 fontWeight: FontWeight.w600,
                                               ),
                                             ),
@@ -440,10 +453,10 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
                                                                     Color(0xFF059669),
                                                                   ],
                                                                 )
-                                                              : const LinearGradient(
+                                                              : LinearGradient(
                                                                   colors: [
-                                                                    Color(0xFFFFFFFF),
-                                                                    Color(0xFFF8FAFC),
+                                                                    p.cardGradientStart,
+                                                                    p.cardGradientEnd,
                                                                   ],
                                                                   begin: Alignment
                                                                       .topCenter,
@@ -597,24 +610,24 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
                                                                                         ),
                                                                                       ),
                                                                                       const SizedBox(width: 12),
-                                                                                      const Column(
+                                                                                      Column(
                                                                                         mainAxisSize: MainAxisSize.min,
                                                                                         crossAxisAlignment: CrossAxisAlignment.start,
                                                                                         children: [
                                                                                           Text(
-                                                                                            'Google se Login Karein',
+                                                                                            l10n.loginWithGoogle,
                                                                                             style: TextStyle(
                                                                                               fontSize: 15.5,
                                                                                               fontWeight: FontWeight.bold,
-                                                                                              color: AppColors.textPrimary,
+                                                                                              color: p.textPrimary,
                                                                                               letterSpacing: 0.1,
                                                                                             ),
                                                                                           ),
                                                                                           Text(
-                                                                                            '1-Click Secure Access',
+                                                                                            l10n.oneClickSecureAccess,
                                                                                             style: TextStyle(
                                                                                               fontSize: 11,
-                                                                                              color: AppColors.primary,
+                                                                                              color: p.primaryOnSoft,
                                                                                               fontWeight: FontWeight.w600,
                                                                                             ),
                                                                                           ),
@@ -645,19 +658,19 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
                                       ),
                                     ),
                                     const SizedBox(height: 10),
-                                    const Row(
+                                    Row(
                                       mainAxisAlignment: MainAxisAlignment.center,
                                       children: [
-                                        Icon(Icons.verified_user_rounded,
+                                        const Icon(Icons.verified_user_rounded,
                                             size: 14, color: AppColors.success),
-                                        SizedBox(width: 6),
+                                        const SizedBox(width: 6),
                                         Flexible(
                                           child: Text(
-                                            '100% Safe • Data aapke Google account me surakshit rahega',
+                                            l10n.loginSafeNote,
                                             textAlign: TextAlign.center,
                                             style: TextStyle(
                                               fontSize: 11.5,
-                                              color: AppColors.textSecondary,
+                                              color: p.textSecondary,
                                               fontWeight: FontWeight.w500,
                                             ),
                                           ),
@@ -674,6 +687,22 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
                       ),
                     );
                   },
+                ),
+              ),
+
+              // Compact Theme & Language Switchers at top-right
+              const Positioned(
+                top: 8,
+                right: 16,
+                child: SafeArea(
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      ThemeToggleButton(darkOverlay: true),
+                      SizedBox(width: 8),
+                      LanguageSwitcherButton(darkOverlay: true),
+                    ],
+                  ),
                 ),
               ),
 
@@ -736,7 +765,7 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
                                 child: Container(
                                   padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
                                   decoration: BoxDecoration(
-                                    color: Colors.white,
+                                    color: p.surface,
                                     borderRadius: BorderRadius.circular(26),
                                   ),
                                   child: Column(
@@ -843,16 +872,16 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
                                                 .withValues(alpha: 0.35),
                                           ),
                                         ),
-                                        child: const Row(
+                                        child: Row(
                                           mainAxisSize: MainAxisSize.min,
                                           children: [
-                                            Icon(Icons.verified_rounded,
+                                            const Icon(Icons.verified_rounded,
                                                 size: 14,
                                                 color: AppColors.successText),
-                                            SizedBox(width: 5),
+                                            const SizedBox(width: 5),
                                             Text(
-                                              'LOGIN SUCCESSFUL',
-                                              style: TextStyle(
+                                              l10n.loginSuccessfulBadge,
+                                              style: const TextStyle(
                                                 fontSize: 10.5,
                                                 fontWeight: FontWeight.bold,
                                                 color: AppColors.successText,
@@ -864,23 +893,23 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
                                       ),
                                       const SizedBox(height: 12),
 
-                                      // High-Contrast Deep Slate Headline
+                                      // High-Contrast Headline
                                       Text(
-                                        'Swagat hai, $_loggedInName! 🎉',
+                                        l10n.welcomeName(_loggedInName),
                                         textAlign: TextAlign.center,
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontSize: 22,
                                           fontWeight: FontWeight.bold,
-                                          color: AppColors.textPrimary,
+                                          color: p.textPrimary,
                                         ),
                                       ),
                                       const SizedBox(height: 6),
-                                      const Text(
-                                        'Aapka RoomP Register taiyar hai',
+                                      Text(
+                                        l10n.registerReady,
                                         textAlign: TextAlign.center,
                                         style: TextStyle(
                                           fontSize: 13.5,
-                                          color: AppColors.textSecondary,
+                                          color: p.textSecondary,
                                           fontWeight: FontWeight.w500,
                                         ),
                                       ),
@@ -891,7 +920,7 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
                                         height: 5,
                                         width: double.infinity,
                                         decoration: BoxDecoration(
-                                          color: AppColors.surfaceMuted,
+                                          color: p.surfaceMuted,
                                           borderRadius: BorderRadius.circular(10),
                                         ),
                                         alignment: Alignment.centerLeft,

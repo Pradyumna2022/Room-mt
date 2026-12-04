@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:rentmt/core/localization/bloc/language_bloc.dart';
 import 'package:rentmt/features/access/presentation/widgets/access_gate.dart';
 import 'package:rentmt/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:rentmt/features/auth/presentation/bloc/auth_state.dart';
@@ -168,6 +169,7 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return Scaffold(
       backgroundColor: const Color(0xFF04091A),
       body: AnimatedBuilder(
@@ -353,10 +355,10 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
                           // Tagline
                           Opacity(
                             opacity: _taglineFade.value,
-                            child: const Text(
-                              'Kirayedar aur Rent ka Smart Register',
+                            child: Text(
+                              l10n.splashTagline,
                               textAlign: TextAlign.center,
-                              style: TextStyle(
+                              style: const TextStyle(
                                 fontSize: 15,
                                 fontWeight: FontWeight.w500,
                                 color: Color(0xFFCBD5E1),
@@ -376,21 +378,21 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
                                 anim: _pill1Anim,
                                 floatOffset: math.sin(floatVal) * 3,
                                 icon: Icons.meeting_room_rounded,
-                                label: 'Rooms & Kirayedar',
+                                label: l10n.splashPillRooms,
                                 accent: const Color(0xFF60A5FA),
                               ),
                               _buildGlassPill(
                                 anim: _pill2Anim,
                                 floatOffset: math.cos(floatVal) * 3,
                                 icon: Icons.currency_rupee_rounded,
-                                label: 'Jama & Baki',
+                                label: l10n.splashPillPaidDue,
                                 accent: const Color(0xFF34D399),
                               ),
                               _buildGlassPill(
                                 anim: _pill3Anim,
                                 floatOffset: math.sin(floatVal + 1.5) * 3,
                                 icon: Icons.notifications_active_rounded,
-                                label: '2-Din Alert',
+                                label: l10n.splashPillAlert,
                                 accent: const Color(0xFFFBBF24),
                               ),
                             ],
@@ -407,7 +409,7 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
                                 _PulsingDot(phase: floatVal),
                                 const SizedBox(width: 8),
                                 Text(
-                                  'Aapka Register Khul Raha Hai',
+                                  l10n.splashOpening,
                                   style: TextStyle(
                                     fontSize: 12,
                                     fontWeight: FontWeight.w500,

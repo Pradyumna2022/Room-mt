@@ -2,6 +2,8 @@ import 'dart:math' as math;
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:rentmt/core/constants/app_colors.dart';
+import 'package:rentmt/core/localization/bloc/language_bloc.dart';
+import 'package:rentmt/core/theme/app_theme_palette.dart';
 
 class EmotionalLogoutDialog extends StatefulWidget {
   final VoidCallback onConfirmLogout;
@@ -61,6 +63,8 @@ class _EmotionalLogoutDialogState extends State<EmotionalLogoutDialog>
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final p = context.palette;
     return BackdropFilter(
       filter: ImageFilter.blur(sigmaX: 6, sigmaY: 6),
       child: Center(
@@ -72,7 +76,7 @@ class _EmotionalLogoutDialogState extends State<EmotionalLogoutDialog>
               margin: const EdgeInsets.symmetric(horizontal: 24),
               constraints: const BoxConstraints(maxWidth: 360),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: p.surface,
                 borderRadius: BorderRadius.circular(28),
                 border: Border.all(
                   color: _isHappyToStay
@@ -100,8 +104,8 @@ class _EmotionalLogoutDialogState extends State<EmotionalLogoutDialog>
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
                           colors: _isHappyToStay
-                              ? [AppColors.successBg, Colors.white]
-                              : [const Color(0xFFFFF1F2), Colors.white],
+                              ? [p.successSoftBg, p.surface]
+                              : [p.dangerSoftBg, p.surface],
                           begin: Alignment.topCenter,
                           end: Alignment.bottomCenter,
                         ),
@@ -141,25 +145,25 @@ class _EmotionalLogoutDialogState extends State<EmotionalLogoutDialog>
                         children: [
                           Text(
                             _isHappyToStay
-                                ? 'Yay! Shukriya Rukne Ke Liye 🥰'
-                                : 'Arey! Chhod Kar Mat Jao 🥺',
+                                ? l10n.logoutHappyTitle
+                                : l10n.logoutSadTitle,
                             textAlign: TextAlign.center,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 19.5,
                               fontWeight: FontWeight.w800,
-                              color: AppColors.textPrimary,
+                              color: p.textPrimary,
                               letterSpacing: -0.2,
                             ),
                           ),
                           const SizedBox(height: 8),
                           Text(
                             _isHappyToStay
-                                ? 'Chaliye wapas kaam shuru karte hain!'
-                                : 'Aapke bina RoomP akela pad jayega... Kya aap sach me logout karna chahte hain?',
+                                ? l10n.logoutHappySubtitle
+                                : l10n.logoutSadSubtitle,
                             textAlign: TextAlign.center,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 13,
-                              color: AppColors.textSecondary,
+                              color: p.textSecondary,
                               height: 1.4,
                             ),
                           ),
@@ -170,23 +174,23 @@ class _EmotionalLogoutDialogState extends State<EmotionalLogoutDialog>
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 11, vertical: 6),
                             decoration: BoxDecoration(
-                              color: AppColors.primaryLight.withValues(alpha: 0.65),
+                              color: p.primarySoftBg.withValues(alpha: 0.75),
                               borderRadius: BorderRadius.circular(12),
                             ),
-                            child: const Row(
+                            child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Icon(Icons.lock_outline_rounded,
-                                    size: 13.5, color: AppColors.primaryDark),
-                                SizedBox(width: 6),
+                                    size: 13.5, color: p.primaryOnSoft),
+                                const SizedBox(width: 6),
                                 Flexible(
                                   child: Text(
-                                    'Aapke sabhi kirayedar & hisab safe rahenge',
+                                    l10n.logoutDataSafeNote,
                                     textAlign: TextAlign.center,
                                     style: TextStyle(
                                       fontSize: 11,
                                       fontWeight: FontWeight.w600,
-                                      color: AppColors.primaryDark,
+                                      color: p.primaryOnSoft,
                                     ),
                                   ),
                                 ),
@@ -228,8 +232,8 @@ class _EmotionalLogoutDialogState extends State<EmotionalLogoutDialog>
                               onPressed: _handleStay,
                               child: Text(
                                 _isHappyToStay
-                                    ? 'Wapas Jaa Rahe Hain... ✨'
-                                    : 'Nahi, Yahi Ruko 💙',
+                                    ? l10n.logoutGoingBack
+                                    : l10n.logoutStayButton,
                                 style: const TextStyle(
                                   fontSize: 15,
                                   fontWeight: FontWeight.bold,
@@ -246,16 +250,16 @@ class _EmotionalLogoutDialogState extends State<EmotionalLogoutDialog>
                             height: 42,
                             child: TextButton.icon(
                               style: TextButton.styleFrom(
-                                foregroundColor: AppColors.dangerText,
+                                foregroundColor: p.dangerOnSoft,
                                 backgroundColor:
-                                    AppColors.dangerBg.withValues(alpha: 0.65),
+                                    p.dangerSoftBg.withValues(alpha: 0.75),
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(12),
                                 ),
                               ),
                               icon: const Icon(Icons.logout_rounded, size: 17),
-                              label: const Text(
-                                'Haan, Logout Karein',
+                              label: Text(
+                                l10n.logoutConfirmButton,
                                 style: TextStyle(
                                   fontSize: 13.5,
                                   fontWeight: FontWeight.bold,

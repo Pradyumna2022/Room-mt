@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:uuid/uuid.dart';
 import 'package:rentmt/core/constants/app_colors.dart';
+import 'package:rentmt/core/localization/bloc/language_bloc.dart';
+import 'package:rentmt/core/theme/app_theme_palette.dart';
 import 'package:rentmt/core/utils/billing_cycle_helper.dart';
 import 'package:rentmt/features/billing/data/models/payment_model.dart';
 import 'package:rentmt/features/tenants/data/models/tenant_model.dart';
@@ -76,12 +78,11 @@ class _CollectRentDialogState extends State<CollectRentDialog> {
           );
 
       final updatedPaid = _advanceNextCycle ? amount : (widget.tenant.paidAmount + amount);
+      final snackMsg = context.readL10n.paymentSavedSnack(amount, updatedPaid);
       Navigator.pop(context);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
-            '₹${amount.toStringAsFixed(0)} jama ho gaye! Total Jama: ₹${updatedPaid.toStringAsFixed(0)}',
-          ),
+          content: Text(snackMsg),
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
           backgroundColor: AppColors.success,
@@ -92,6 +93,8 @@ class _CollectRentDialogState extends State<CollectRentDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final p = context.palette;
     final fullRent = widget.tenant.monthlyRent;
     final currentPaid = widget.tenant.paidAmount;
     final currentDue = _effectiveDue;
@@ -102,13 +105,14 @@ class _CollectRentDialogState extends State<CollectRentDialog> {
         : 0.0;
 
     return AlertDialog(
+      backgroundColor: p.surface,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       title: Row(
         children: [
           CircleAvatar(
             radius: 18,
-            backgroundColor: AppColors.successBg,
-            child: const Icon(Icons.add_card_rounded, color: AppColors.successText, size: 20),
+            backgroundColor: p.successSoftBg,
+            child: Icon(Icons.add_card_rounded, color: p.successOnSoft, size: 20),
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -117,14 +121,14 @@ class _CollectRentDialogState extends State<CollectRentDialog> {
               children: [
                 Text(
                   widget.tenant.name,
-                  style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.bold),
+                  style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.bold, color: p.textPrimary),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
                 if (widget.tenant.roomNumber.isNotEmpty)
                   Text(
                     widget.tenant.roomNumber,
-                    style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                    style: TextStyle(fontSize: 12, color: p.textSecondary),
                   ),
               ],
             ),
@@ -144,9 +148,9 @@ class _CollectRentDialogState extends State<CollectRentDialog> {
                 width: double.infinity,
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: AppColors.background,
+                  color: p.surfaceElevated,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppColors.border),
+                  border: Border.all(color: p.border),
                 ),
                 child: Column(
                   children: [
@@ -154,10 +158,10 @@ class _CollectRentDialogState extends State<CollectRentDialog> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text('Pura Kiraya:', style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary)),
+                          Text(l10n.fullRentCardLabel, style: TextStyle(fontSize: 12.5, color: p.textSecondary)),
                           Text(
                             '₹${fullRent.toStringAsFixed(0)}',
-                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5, color: AppColors.textPrimary),
+                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5, color: p.textPrimary),
                           ),
                         ],
                       ),
@@ -166,25 +170,25 @@ class _CollectRentDialogState extends State<CollectRentDialog> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text('Abhi Tak Jama:', style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary)),
+                        Text(l10n.paidSoFarCardLabel, style: TextStyle(fontSize: 12.5, color: p.textSecondary)),
                         Text(
                           '₹${currentPaid.toStringAsFixed(0)}',
-                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: AppColors.successText),
+                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: p.successOnSoft),
                         ),
                       ],
                     ),
                     if (fullRent > 0) ...[
-                      const Divider(height: 12, color: AppColors.border),
+                      Divider(height: 12, color: p.border),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text('Baki Rent:', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
+                          Text(l10n.dueRentCardLabel, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: p.textPrimary)),
                           Text(
-                            currentDue <= 0 ? 'Full Paid ✓' : '₹${currentDue.toStringAsFixed(0)} Baki',
+                            currentDue <= 0 ? l10n.fullPaidBadge : l10n.dueBadgeAmount(currentDue),
                             style: TextStyle(
                               fontWeight: FontWeight.bold,
                               fontSize: 14.5,
-                              color: currentDue <= 0 ? AppColors.successText : AppColors.dangerText,
+                              color: currentDue <= 0 ? p.successOnSoft : p.dangerOnSoft,
                             ),
                           ),
                         ],
@@ -217,7 +221,7 @@ class _CollectRentDialogState extends State<CollectRentDialog> {
                         const Icon(Icons.flash_on_rounded, size: 15, color: AppColors.primary),
                         const SizedBox(width: 4),
                         Text(
-                          'Pura Baki Bharein (₹${currentDue.toStringAsFixed(0)})',
+                          '${l10n.payFullDueQuick} (₹${currentDue.toStringAsFixed(0)})',
                           style: const TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.bold,
@@ -237,7 +241,7 @@ class _CollectRentDialogState extends State<CollectRentDialog> {
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                 autofocus: true,
                 decoration: InputDecoration(
-                  labelText: 'Kitne paise jama karne hain (₹)',
+                  labelText: l10n.enterAmountToPayLabel,
                   hintText: 'e.g. 500',
                   prefixIcon: const Icon(Icons.currency_rupee),
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
@@ -248,13 +252,14 @@ class _CollectRentDialogState extends State<CollectRentDialog> {
                   });
                 },
                 validator: (val) {
+                  final s = context.readL10n;
                   final n = double.tryParse(val ?? '');
-                  if (n == null || n <= 0) return 'Sahi amount daalein';
+                  if (n == null || n <= 0) return s.errValidAmount;
                   final maxAllowed = _advanceNextCycle ? fullRent : currentDue;
                   if (maxAllowed > 0 && n > maxAllowed) {
                     return _advanceNextCycle
-                        ? 'Pura kiraya ₹${fullRent.toStringAsFixed(0)} se zyada nahi'
-                        : 'Baki rent ₹${currentDue.toStringAsFixed(0)} se zyada nahi';
+                        ? s.errExceedsFullRent(fullRent)
+                        : s.errExceedsDueRent(currentDue);
                   }
                   return null;
                 },
@@ -265,7 +270,7 @@ class _CollectRentDialogState extends State<CollectRentDialog> {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
                   decoration: BoxDecoration(
-                    color: AppColors.successBg,
+                    color: p.successSoftBg,
                     borderRadius: BorderRadius.circular(10),
                     border: Border.all(color: AppColors.success.withValues(alpha: 0.3)),
                   ),
@@ -275,10 +280,10 @@ class _CollectRentDialogState extends State<CollectRentDialog> {
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text('Naya Total Jama:', style: TextStyle(fontSize: 11.5, color: AppColors.textSecondary)),
+                          Text(l10n.newTotalPaidLabel, style: TextStyle(fontSize: 11.5, color: p.textSecondary)),
                           Text(
                             '₹${previewPaid.toStringAsFixed(0)}',
-                            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.successText),
+                            style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: p.successOnSoft),
                           ),
                         ],
                       ),
@@ -286,13 +291,13 @@ class _CollectRentDialogState extends State<CollectRentDialog> {
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
-                            const Text('Naya Baki:', style: TextStyle(fontSize: 11.5, color: AppColors.textSecondary)),
+                            Text(l10n.newDueLabel, style: TextStyle(fontSize: 11.5, color: p.textSecondary)),
                             Text(
-                              previewDue <= 0 ? 'Full Paid ✓' : '₹${previewDue.toStringAsFixed(0)}',
+                              previewDue <= 0 ? l10n.fullPaidBadge : '₹${previewDue.toStringAsFixed(0)}',
                               style: TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.bold,
-                                color: previewDue <= 0 ? AppColors.successText : AppColors.dangerText,
+                                color: previewDue <= 0 ? p.successOnSoft : p.dangerOnSoft,
                               ),
                             ),
                           ],
@@ -314,13 +319,13 @@ class _CollectRentDialogState extends State<CollectRentDialog> {
                     _advanceNextCycle = val ?? false;
                   });
                 },
-                title: const Text(
-                  'Agla mahina shuru karein (+1 Month)',
-                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+                title: Text(
+                  l10n.startNextMonthTitle,
+                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
                 ),
-                subtitle: const Text(
-                  'Sirf tab chunein jab naye mahine ka rent le rahe hon',
-                  style: TextStyle(fontSize: 10.5, color: AppColors.textSecondary),
+                subtitle: Text(
+                  l10n.startNextMonthSub,
+                  style: TextStyle(fontSize: 10.5, color: p.textSecondary),
                 ),
               ),
 
@@ -328,7 +333,7 @@ class _CollectRentDialogState extends State<CollectRentDialog> {
               DropdownButtonFormField<String>(
                 initialValue: _paymentMode,
                 decoration: InputDecoration(
-                  labelText: 'Payment Mode',
+                  labelText: l10n.paymentModeLabel,
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                   prefixIcon: const Icon(Icons.payment),
                 ),
@@ -343,7 +348,7 @@ class _CollectRentDialogState extends State<CollectRentDialog> {
               TextFormField(
                 controller: _remarksController,
                 decoration: InputDecoration(
-                  labelText: 'Note / Remarks (Optional)',
+                  labelText: l10n.remarksOptionalLabel,
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                 ),
               ),
@@ -354,7 +359,7 @@ class _CollectRentDialogState extends State<CollectRentDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel', style: TextStyle(color: AppColors.textSecondary)),
+          child: Text(l10n.cancel, style: TextStyle(color: p.textSecondary)),
         ),
         ElevatedButton(
           style: ElevatedButton.styleFrom(
@@ -364,7 +369,7 @@ class _CollectRentDialogState extends State<CollectRentDialog> {
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
           ),
           onPressed: _submitPayment,
-          child: const Text('Paise Jodein', style: TextStyle(fontWeight: FontWeight.bold)),
+          child: Text(l10n.savePaymentButton, style: const TextStyle(fontWeight: FontWeight.bold)),
         ),
       ],
     );

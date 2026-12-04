@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:rentmt/core/constants/app_colors.dart';
+import 'package:rentmt/core/localization/bloc/language_bloc.dart';
+import 'package:rentmt/core/theme/app_theme_palette.dart';
 import 'package:rentmt/core/utils/billing_cycle_helper.dart';
 import 'package:rentmt/features/billing/data/models/payment_model.dart';
 import 'package:rentmt/features/tenants/data/repositories/tenant_repository.dart';
@@ -9,12 +11,14 @@ class PaymentsHistoryScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final p = context.palette;
     final tenantRepository = TenantRepository();
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: p.background,
       appBar: AppBar(
-        title: const Text('Payment & Collection History', style: TextStyle(fontWeight: FontWeight.bold)),
+        title: Text(l10n.paymentsHistoryTitle, style: const TextStyle(fontWeight: FontWeight.bold)),
         backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,
       ),
@@ -25,7 +29,7 @@ class PaymentsHistoryScreen extends StatelessWidget {
             return const Center(child: CircularProgressIndicator());
           }
           if (snapshot.hasError) {
-            return Center(child: Text('Error: ${snapshot.error}'));
+            return Center(child: Text(l10n.errorPrefix('${snapshot.error}')));
           }
 
           final payments = snapshot.data ?? [];
@@ -36,9 +40,9 @@ class PaymentsHistoryScreen extends StatelessWidget {
                 children: [
                   Icon(Icons.receipt_long_outlined, size: 64, color: Colors.grey.shade400),
                   const SizedBox(height: 12),
-                  const Text(
-                    'Abhi koi payment record nahi hua hai',
-                    style: TextStyle(fontSize: 16, color: AppColors.textSecondary),
+                  Text(
+                    l10n.noPaymentsRecorded,
+                    style: TextStyle(fontSize: 16, color: p.textSecondary),
                   ),
                 ],
               ),
@@ -62,16 +66,16 @@ class PaymentsHistoryScreen extends StatelessWidget {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Column(
+                    Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Total Collections',
-                          style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+                          l10n.totalCollectionsLabel,
+                          style: TextStyle(fontSize: 13, color: p.textSecondary),
                         ),
                         Text(
-                          'All Time Recorded',
-                          style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                          l10n.allTimeRecordedLabel,
+                          style: TextStyle(fontSize: 11, color: p.textSecondary),
                         ),
                       ],
                     ),
@@ -100,7 +104,7 @@ class PaymentsHistoryScreen extends StatelessWidget {
                         borderRadius: BorderRadius.circular(14),
                       ),
                       elevation: 0,
-                      color: AppColors.surface,
+                      color: p.surface,
                       child: ListTile(
                         leading: CircleAvatar(
                           backgroundColor: AppColors.secondary.withOpacity(0.15),
@@ -108,11 +112,11 @@ class PaymentsHistoryScreen extends StatelessWidget {
                         ),
                         title: Text(
                           payment.tenantName,
-                          style: const TextStyle(fontWeight: FontWeight.bold),
+                          style: TextStyle(fontWeight: FontWeight.bold, color: p.textPrimary),
                         ),
                         subtitle: Text(
                           'Room ${payment.roomNumber} • ${payment.paymentMode} • ${BillingCycleHelper.formatDate(payment.paymentDate)}',
-                          style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                          style: TextStyle(fontSize: 12, color: p.textSecondary),
                         ),
                         trailing: Text(
                           '+₹${payment.amount.toStringAsFixed(0)}',

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:rentmt/core/constants/app_colors.dart';
+import 'package:rentmt/core/localization/bloc/language_bloc.dart';
+import 'package:rentmt/core/theme/app_theme_palette.dart';
 import 'package:rentmt/features/rooms/data/models/room_model.dart';
 import 'package:rentmt/features/rooms/presentation/bloc/room_bloc.dart';
 import 'package:rentmt/features/rooms/presentation/bloc/room_event.dart';
@@ -14,10 +16,12 @@ class RoomsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final p = context.palette;
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: p.background,
       appBar: AppBar(
-        title: const Text('Rooms & Beds', style: TextStyle(fontWeight: FontWeight.bold)),
+        title: Text(l10n.roomsAndBedsTitle, style: const TextStyle(fontWeight: FontWeight.bold)),
         backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,
       ),
@@ -25,7 +29,7 @@ class RoomsScreen extends StatelessWidget {
         backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,
         icon: const Icon(Icons.add),
-        label: const Text('Add Room'),
+        label: Text(l10n.addRoomBtn),
         onPressed: () {
           Navigator.push(
             context,
@@ -46,9 +50,9 @@ class RoomsScreen extends StatelessWidget {
                   children: [
                     Icon(Icons.meeting_room_outlined, size: 64, color: Colors.grey.shade400),
                     const SizedBox(height: 12),
-                    const Text(
-                      'Abhi koi room add nahi hua hai',
-                      style: TextStyle(fontSize: 16, color: AppColors.textSecondary),
+                    Text(
+                      l10n.noRoomsYet,
+                      style: TextStyle(fontSize: 16, color: p.textSecondary),
                     ),
                     const SizedBox(height: 16),
                     ElevatedButton.icon(
@@ -59,7 +63,7 @@ class RoomsScreen extends StatelessWidget {
                         );
                       },
                       icon: const Icon(Icons.add),
-                      label: const Text('Add First Room'),
+                      label: Text(l10n.addFirstRoomBtn),
                     ),
                   ],
                 ),
@@ -76,7 +80,7 @@ class RoomsScreen extends StatelessWidget {
             );
           }
           if (roomState is RoomError) {
-            return Center(child: Text('Error: ${roomState.message}'));
+            return Center(child: Text(l10n.errorPrefix(roomState.message)));
           }
           return const SizedBox.shrink();
         },
@@ -85,6 +89,8 @@ class RoomsScreen extends StatelessWidget {
   }
 
   Widget _buildRoomCard(BuildContext context, RoomModel room) {
+    final l10n = context.l10n;
+    final p = context.palette;
     final isFull = room.isFull;
 
     return BlocBuilder<TenantBloc, TenantState>(
@@ -99,11 +105,11 @@ class RoomsScreen extends StatelessWidget {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
             side: BorderSide(
-              color: isFull ? AppColors.border : AppColors.secondary.withOpacity(0.5),
+              color: isFull ? p.border : AppColors.secondary.withOpacity(0.5),
               width: 1.2,
             ),
           ),
-          color: AppColors.surface,
+          color: p.surface,
           child: Padding(
             padding: const EdgeInsets.all(16.0),
             child: Column(
@@ -123,11 +129,11 @@ class RoomsScreen extends StatelessWidget {
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: Text(
-                              'Room ${room.roomNumber}',
-                              style: const TextStyle(
+                              l10n.roomNumberTitle(room.roomNumber),
+                              style: TextStyle(
                                 fontWeight: FontWeight.bold,
                                 fontSize: 16,
-                                color: AppColors.primary,
+                                color: p.primaryOnSoft,
                               ),
                             ),
                           ),
@@ -135,10 +141,10 @@ class RoomsScreen extends StatelessWidget {
                             const SizedBox(width: 8),
                             Flexible(
                               child: Text(
-                                '• ${room.floor} Fl',
+                                l10n.floorShort(room.floor),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
+                                style: TextStyle(color: p.textSecondary, fontSize: 13),
                               ),
                             ),
                           ],
@@ -154,7 +160,7 @@ class RoomsScreen extends StatelessWidget {
                         borderRadius: BorderRadius.circular(20),
                       ),
                       child: Text(
-                        isFull ? 'FULL (${room.capacity}/${room.capacity})' : '${room.availableBeds} Vacant Bed(s)',
+                        isFull ? l10n.roomFullBadge(room.capacity) : l10n.vacantBedsBadge(room.availableBeds),
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.bold,
@@ -167,28 +173,28 @@ class RoomsScreen extends StatelessWidget {
                 const SizedBox(height: 12),
                 Row(
                   children: [
-                    const Icon(Icons.currency_rupee, size: 16, color: AppColors.textSecondary),
+                    Icon(Icons.currency_rupee, size: 16, color: p.textSecondary),
                     Text(
-                      '₹${room.rentPerPerson.toStringAsFixed(0)} / person / 30-days',
-                      style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                      l10n.rentPerPersonLabel(room.rentPerPerson),
+                      style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: p.textPrimary),
                     ),
                   ],
                 ),
                 const Divider(height: 24),
                 // Occupants list inside room
-                const Text(
-                  'Current Occupants (Log kaun kaun hain):',
+                Text(
+                  l10n.currentOccupantsLabel,
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.bold,
-                    color: AppColors.textSecondary,
+                    color: p.textSecondary,
                   ),
                 ),
                 const SizedBox(height: 6),
                 if (occupants.isEmpty)
-                  const Text(
-                    'No tenants currently assigned to this room.',
-                    style: TextStyle(fontSize: 12, fontStyle: FontStyle.italic, color: Colors.grey),
+                  Text(
+                    l10n.noOccupantsText,
+                    style: const TextStyle(fontSize: 12, fontStyle: FontStyle.italic, color: Colors.grey),
                   )
                 else
                   Wrap(
@@ -203,8 +209,8 @@ class RoomsScreen extends StatelessWidget {
                             style: const TextStyle(fontSize: 10, color: Colors.white),
                           ),
                         ),
-                        label: Text(t.name, style: const TextStyle(fontSize: 12)),
-                        backgroundColor: AppColors.background,
+                        label: Text(t.name, style: TextStyle(fontSize: 12, color: p.textPrimary)),
+                        backgroundColor: p.surfaceElevated,
                       );
                     }).toList(),
                   ),
@@ -214,7 +220,7 @@ class RoomsScreen extends StatelessWidget {
                   children: [
                     TextButton.icon(
                       icon: const Icon(Icons.edit_outlined, size: 16),
-                      label: const Text('Edit'),
+                      label: Text(l10n.edit),
                       onPressed: () {
                         Navigator.push(
                           context,
@@ -226,7 +232,7 @@ class RoomsScreen extends StatelessWidget {
                     ),
                     TextButton.icon(
                       icon: const Icon(Icons.delete_outline, size: 16, color: AppColors.danger),
-                      label: const Text('Delete', style: TextStyle(color: AppColors.danger)),
+                      label: Text(l10n.delete, style: const TextStyle(color: AppColors.danger)),
                       onPressed: () => _confirmDeleteRoom(context, room),
                     ),
                   ],
@@ -240,15 +246,16 @@ class RoomsScreen extends StatelessWidget {
   }
 
   void _confirmDeleteRoom(BuildContext context, RoomModel room) {
+    final l10n = context.readL10n;
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('Delete Room ${room.roomNumber}?'),
-        content: const Text('Is room ko delete karne par iska data remove ho jayega.'),
+        title: Text(l10n.deleteRoomTitle(room.roomNumber)),
+        content: Text(l10n.deleteRoomWarning),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
+            child: Text(l10n.cancel),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: AppColors.danger),
@@ -256,7 +263,7 @@ class RoomsScreen extends StatelessWidget {
               context.read<RoomBloc>().add(DeleteRoomEvent(room.id));
               Navigator.pop(ctx);
             },
-            child: const Text('Delete', style: TextStyle(color: Colors.white)),
+            child: Text(l10n.delete, style: const TextStyle(color: Colors.white)),
           ),
         ],
       ),

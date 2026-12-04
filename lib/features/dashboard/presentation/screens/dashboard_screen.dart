@@ -5,7 +5,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:rentmt/core/constants/app_colors.dart';
+import 'package:rentmt/core/localization/bloc/language_bloc.dart';
+import 'package:rentmt/core/localization/widgets/language_switcher_button.dart';
 import 'package:rentmt/core/services/connectivity_service.dart';
+import 'package:rentmt/core/theme/app_theme_palette.dart';
+import 'package:rentmt/core/theme/widgets/theme_toggle_button.dart';
 import 'package:rentmt/core/utils/billing_cycle_helper.dart';
 import 'package:rentmt/features/access/data/models/device_access_model.dart';
 import 'package:rentmt/features/access/presentation/bloc/access_bloc.dart';
@@ -88,6 +92,9 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final p = context.palette;
+    final isDark = context.isDark;
     final user = FirebaseAuth.instance.currentUser;
     final ownerName = (user?.displayName != null && user!.displayName!.isNotEmpty)
         ? user.displayName!
@@ -96,19 +103,20 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     final firstName = ownerName.trim().split(' ').first;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: p.background,
       appBar: AppBar(
         toolbarHeight: 74,
         titleSpacing: 16,
         leadingWidth: 68,
-        backgroundColor: Colors.white,
+        backgroundColor: p.surface,
         surfaceTintColor: Colors.transparent,
-        systemOverlayStyle: SystemUiOverlayStyle.dark,
+        systemOverlayStyle:
+            isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
         elevation: 3,
-        shadowColor: const Color(0xFF0F172A).withValues(alpha: 0.08),
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(bottom: Radius.circular(24)),
-          side: BorderSide(color: AppColors.border, width: 0.9),
+        shadowColor: const Color(0xFF0F172A).withValues(alpha: isDark ? 0.45 : 0.08),
+        shape: RoundedRectangleBorder(
+          borderRadius: const BorderRadius.vertical(bottom: Radius.circular(24)),
+          side: BorderSide(color: p.border, width: 0.9),
         ),
         leading: Padding(
           padding: const EdgeInsets.only(left: 16.0),
@@ -153,7 +161,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       color: _isOnline ? AppColors.success : AppColors.warning,
-                      border: Border.all(color: Colors.white, width: 2.2),
+                      border: Border.all(color: p.surface, width: 2.2),
                     ),
                   ),
                 ),
@@ -166,11 +174,11 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              'Hi, $firstName 👋',
-              style: const TextStyle(
+              l10n.hiUser(firstName),
+              style: TextStyle(
                 fontWeight: FontWeight.w800,
                 fontSize: 18,
-                color: AppColors.textPrimary,
+                color: p.textPrimary,
                 letterSpacing: -0.2,
               ),
               maxLines: 1,
@@ -196,12 +204,12 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                   ),
                 ),
                 const SizedBox(width: 6),
-                const Flexible(
+                Flexible(
                   child: Text(
-                    'Kirayedar Register',
+                    l10n.kirayedarRegister,
                     style: TextStyle(
                       fontSize: 11.5,
-                      color: AppColors.textSecondary,
+                      color: p.textSecondary,
                       fontWeight: FontWeight.w600,
                     ),
                     maxLines: 1,
@@ -213,6 +221,14 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
           ],
         ),
         actions: [
+          const Padding(
+            padding: EdgeInsets.only(right: 6.0),
+            child: Center(child: ThemeToggleButton()),
+          ),
+          const Padding(
+            padding: EdgeInsets.only(right: 8.0),
+            child: Center(child: LanguageSwitcherButton()),
+          ),
           Padding(
             padding: const EdgeInsets.only(right: 14.0),
             child: Center(
@@ -222,27 +238,27 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                   decoration: BoxDecoration(
-                    color: AppColors.dangerBg,
+                    color: p.dangerSoftBg,
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
-                      color: AppColors.danger.withValues(alpha: 0.22),
+                      color: AppColors.danger.withValues(alpha: 0.25),
                     ),
                   ),
-                  child: const Row(
+                  child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(
                         Icons.logout_rounded,
                         size: 17,
-                        color: AppColors.dangerText,
+                        color: p.dangerOnSoft,
                       ),
-                      SizedBox(width: 4),
+                      const SizedBox(width: 4),
                       Text(
-                        'Logout',
+                        l10n.logout,
                         style: TextStyle(
                           fontSize: 11.5,
                           fontWeight: FontWeight.bold,
-                          color: AppColors.dangerText,
+                          color: p.dangerOnSoft,
                         ),
                       ),
                     ],
@@ -254,6 +270,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
         ],
       ),
       floatingActionButton: _CushionedAddTenantFab(
+        label: l10n.newTenantFab,
         onPressed: () {
           Navigator.push(
             context,
@@ -296,27 +313,27 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                 final count = state is TenantLoaded ? state.totalTenants : 0;
                 return Row(
                   children: [
-                    const Text(
-                      'Kirayedar List',
+                    Text(
+                      l10n.tenantListTitle,
                       style: TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.bold,
-                        color: AppColors.textPrimary,
+                        color: p.textPrimary,
                       ),
                     ),
                     const SizedBox(width: 8),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                       decoration: BoxDecoration(
-                        color: AppColors.primaryLight,
+                        color: p.primarySoftBg,
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Text(
                         '$count',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.bold,
-                          color: AppColors.primary,
+                          color: p.primaryOnSoft,
                         ),
                       ),
                     ),
@@ -344,29 +361,36 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
           return const SizedBox.shrink();
         }
         final daysLeft = access.trialDaysRemaining;
+        final p = context.palette;
+        final isDark = context.isDark;
         return Container(
           width: double.infinity,
           margin: const EdgeInsets.only(bottom: 12),
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [Colors.white, Color(0xFFF2F6FF)],
+            gradient: LinearGradient(
+              colors: [
+                p.cardGradientStart,
+                isDark ? p.surfaceElevated : const Color(0xFFF2F6FF),
+              ],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
-              color: Colors.white.withValues(alpha: 0.95),
+              color: isDark ? p.border : Colors.white.withValues(alpha: 0.95),
               width: 1.5,
             ),
             boxShadow: [
               BoxShadow(
-                color: Colors.white.withValues(alpha: 0.95),
+                color: p.topHighlightShadow,
                 blurRadius: 8,
                 offset: const Offset(-3, -3),
               ),
               BoxShadow(
-                color: AppColors.primary.withValues(alpha: 0.14),
+                color: isDark
+                    ? p.bottomDepthShadow
+                    : AppColors.primary.withValues(alpha: 0.14),
                 blurRadius: 14,
                 offset: const Offset(4, 6),
               ),
@@ -378,22 +402,22 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                 borderRadius: 12,
                 padding: const EdgeInsets.all(7),
                 shadowDepth: 6,
-                tintColor: AppColors.primaryLight.withValues(alpha: 0.8),
+                tintColor: p.primarySoftBg.withValues(alpha: 0.8),
                 innerShadowColor: AppColors.primary.withValues(alpha: 0.25),
-                child: const Icon(
+                child: Icon(
                   Icons.timer_outlined,
-                  color: AppColors.primary,
+                  color: p.primaryOnSoft,
                   size: 17,
                 ),
               ),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  'Demo Trial Active: $daysLeft ${daysLeft == 1 ? "din" : "din"} baki hain',
-                  style: const TextStyle(
+                  context.l10n.trialDaysLeft(daysLeft),
+                  style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.bold,
-                    color: AppColors.primaryDark,
+                    color: p.primaryOnSoft,
                   ),
                 ),
               ),
@@ -401,15 +425,15 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                 borderRadius: 10,
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 shadowDepth: 5,
-                tintColor: const Color(0xFFEDF2FA),
-                innerShadowColor: const Color(0xFFC5D1E4),
+                tintColor: p.recessedTintNeutral,
+                innerShadowColor: p.recessedShadowNeutral,
                 child: Text(
                   access.deviceId.length > 8
                       ? 'ID: ${access.deviceId.substring(0, 8)}'
                       : 'ID: ${access.deviceId}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 10.5,
-                    color: AppColors.textSecondary,
+                    color: p.textSecondary,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -422,28 +446,37 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   }
 
   Widget _buildOfflineBanner() {
+    final p = context.palette;
+    final isDark = context.isDark;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Colors.white, Color(0xFFFFFAEE)],
+        gradient: LinearGradient(
+          colors: [
+            p.cardGradientStart,
+            isDark ? const Color(0xFF231B0B) : const Color(0xFFFFFAEE),
+          ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: Colors.white.withValues(alpha: 0.95),
+          color: isDark
+              ? AppColors.warning.withValues(alpha: 0.35)
+              : Colors.white.withValues(alpha: 0.95),
           width: 1.5,
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.white.withValues(alpha: 0.95),
+            color: p.topHighlightShadow,
             blurRadius: 8,
             offset: const Offset(-3, -3),
           ),
           BoxShadow(
-            color: const Color(0xFFD9B878).withValues(alpha: 0.30),
+            color: isDark
+                ? p.bottomDepthShadow
+                : const Color(0xFFD9B878).withValues(alpha: 0.30),
             blurRadius: 14,
             offset: const Offset(4, 6),
           ),
@@ -455,11 +488,11 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
             borderRadius: 12,
             padding: const EdgeInsets.all(8),
             shadowDepth: 6,
-            tintColor: AppColors.warningBg,
+            tintColor: p.warningSoftBg,
             innerShadowColor: AppColors.warning.withValues(alpha: 0.32),
-            child: const Icon(
+            child: Icon(
               Icons.cloud_off_rounded,
-              color: AppColors.warningText,
+              color: p.warningOnSoft,
               size: 19,
             ),
           ),
@@ -469,14 +502,14 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
               borderRadius: 13,
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
               shadowDepth: 6,
-              tintColor: const Color(0xFFFEF5DF),
-              innerShadowColor: const Color(0xFFE2C383),
-              child: const Text(
-                'Offline Mode: Data local storage me save ho raha hai. Internet aate hi automatic sync ho jayega.',
+              tintColor: p.recessedTintWarning,
+              innerShadowColor: p.recessedShadowWarning,
+              child: Text(
+                context.l10n.offlineBannerText,
                 style: TextStyle(
                   fontSize: 11.5,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.warningText,
+                  color: p.warningOnSoft,
                   height: 1.3,
                 ),
               ),
@@ -488,11 +521,12 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   }
 
   Widget _buildSearchBar() {
+    final p = context.palette;
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: p.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border, width: 1.2),
+        border: Border.all(color: p.border, width: 1.2),
         boxShadow: [
           BoxShadow(
             color: const Color(0xFF0F172A).withValues(alpha: 0.04),
@@ -503,28 +537,28 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
       ),
       child: TextField(
         controller: _searchController,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 14,
-          color: AppColors.textPrimary,
+          color: p.textPrimary,
           fontWeight: FontWeight.w500,
         ),
         decoration: InputDecoration(
-          hintText: 'Naam, phone ya room number khojein...',
-          hintStyle: const TextStyle(fontSize: 13, color: AppColors.textMuted),
+          hintText: context.l10n.searchHint,
+          hintStyle: TextStyle(fontSize: 13, color: p.textMuted),
           prefixIcon: Padding(
             padding: const EdgeInsets.all(8.0),
             child: Container(
               decoration: BoxDecoration(
-                color: AppColors.primaryLight,
+                color: p.primarySoftBg,
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: const Icon(Icons.search_rounded, size: 19, color: AppColors.primary),
+              child: Icon(Icons.search_rounded, size: 19, color: p.primaryOnSoft),
             ),
           ),
           suffixIcon: _searchQuery.isNotEmpty
               ? IconButton(
-                  icon: const Icon(Icons.cancel_rounded, size: 19, color: AppColors.textSecondary),
-                  tooltip: 'Clear search',
+                  icon: Icon(Icons.cancel_rounded, size: 19, color: p.textSecondary),
+                  tooltip: context.l10n.clearSearchTooltip,
                   onPressed: _clearSearch,
                 )
               : null,
@@ -554,30 +588,32 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
               expiry == CycleExpiryStatus.expired;
         }).length;
 
+        final l10n = context.l10n;
         final filters = [
           {
             'key': 'All',
-            'label': 'Sabhi ($allCount)',
+            'label': l10n.filterAll(allCount),
             'icon': Icons.people_alt_rounded,
           },
           {
             'key': 'Paid This Month',
-            'label': 'Pura Jama ($fullPaidCount)',
+            'label': l10n.filterFullPaid(fullPaidCount),
             'icon': Icons.check_circle_rounded,
           },
           {
             'key': 'Pending',
-            'label': 'Rent Baki ($pendingCount)',
+            'label': l10n.filterPending(pendingCount),
             'icon': Icons.pending_actions_rounded,
           },
           {
             'key': 'Due 30d',
-            'label': 'Khatam Hone Wala ($dueSoonCount)',
+            'label': l10n.filterDueSoon(dueSoonCount),
             'icon': Icons.alarm_rounded,
           },
         ];
 
         Widget buildFilterPill(Map<String, Object> f) {
+          final p = context.palette;
           final key = f['key'] as String;
           final isSelected = _selectedFilter == key;
           return Expanded(
@@ -593,10 +629,10 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                 duration: const Duration(milliseconds: 200),
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
                 decoration: BoxDecoration(
-                  color: isSelected ? AppColors.primary : AppColors.surface,
+                  color: isSelected ? AppColors.primary : p.surface,
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
-                    color: isSelected ? AppColors.primary : AppColors.border,
+                    color: isSelected ? AppColors.primary : p.border,
                     width: isSelected ? 1.5 : 1.1,
                   ),
                   boxShadow: isSelected
@@ -615,7 +651,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                     Icon(
                       f['icon'] as IconData,
                       size: 16,
-                      color: isSelected ? Colors.white : AppColors.textSecondary,
+                      color: isSelected ? Colors.white : p.textSecondary,
                     ),
                     const SizedBox(width: 6),
                     Flexible(
@@ -626,7 +662,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                         style: TextStyle(
                           fontSize: 12.5,
                           fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
-                          color: isSelected ? Colors.white : AppColors.textPrimary,
+                          color: isSelected ? Colors.white : p.textPrimary,
                         ),
                       ),
                     ),
@@ -661,6 +697,8 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   }
 
   Widget _buildMetricsOverview(BuildContext context) {
+    final l10n = context.l10n;
+    final p = context.palette;
     return BlocBuilder<TenantBloc, TenantState>(
       builder: (context, tenantState) {
         int totalKirayedar = 0;
@@ -681,12 +719,12 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
               children: [
                 Expanded(
                   child: _buildMetricCard(
-                    title: 'Total Kirayedar',
-                    value: '$totalKirayedar Log',
-                    subtitle: 'Sabhi rooms me',
+                    title: l10n.metricTotalTenantsTitle,
+                    value: l10n.metricTotalTenantsValue(totalKirayedar),
+                    subtitle: l10n.metricTotalTenantsSub,
                     icon: Icons.people_outline_rounded,
-                    iconBg: AppColors.primaryLight,
-                    iconColor: AppColors.primary,
+                    iconBg: p.primarySoftBg,
+                    iconColor: p.primaryOnSoft,
                     isHighlighted: _selectedFilter == 'All',
                     onTap: () => setState(() {
                       _selectedFilter = 'All';
@@ -697,13 +735,13 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: _buildMetricCard(
-                    title: 'Abhi Tak Jama',
+                    title: l10n.metricCollectedTitle,
                     value: '₹${totalCollected.toStringAsFixed(0)}',
-                    subtitle: 'Kul paise mile',
+                    subtitle: l10n.metricCollectedSub,
                     icon: Icons.account_balance_wallet_outlined,
-                    iconBg: AppColors.successBg,
-                    iconColor: AppColors.successText,
-                    valueColor: AppColors.successText,
+                    iconBg: p.successSoftBg,
+                    iconColor: p.successOnSoft,
+                    valueColor: p.successOnSoft,
                     isHighlighted: _selectedFilter == 'Paid This Month',
                     onTap: () => setState(() {
                       _selectedFilter = 'Paid This Month';
@@ -718,13 +756,13 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
               children: [
                 Expanded(
                   child: _buildMetricCard(
-                    title: 'Kul Baki Rent',
+                    title: l10n.metricTotalDueTitle,
                     value: '₹${totalDue.toStringAsFixed(0)}',
-                    subtitle: 'Vasoolna baki hai',
+                    subtitle: l10n.metricTotalDueSub,
                     icon: Icons.currency_rupee_rounded,
-                    iconBg: AppColors.dangerBg,
-                    iconColor: AppColors.dangerText,
-                    valueColor: totalDue > 0 ? AppColors.dangerText : AppColors.textPrimary,
+                    iconBg: p.dangerSoftBg,
+                    iconColor: p.dangerOnSoft,
+                    valueColor: totalDue > 0 ? p.dangerOnSoft : p.textPrimary,
                     isHighlighted: _selectedFilter == 'Pending',
                     onTap: () => setState(() {
                       _selectedFilter = 'Pending';
@@ -735,13 +773,13 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: _buildMetricCard(
-                    title: 'Full Rent Baki',
-                    value: '$unpaidCount Kirayedar',
-                    subtitle: 'Pura rent nahi diya',
+                    title: l10n.metricUnpaidTitle,
+                    value: l10n.metricUnpaidValue(unpaidCount),
+                    subtitle: l10n.metricUnpaidSub,
                     icon: Icons.pending_actions_rounded,
-                    iconBg: AppColors.warningBg,
-                    iconColor: AppColors.warningText,
-                    valueColor: unpaidCount > 0 ? AppColors.warningText : AppColors.textPrimary,
+                    iconBg: p.warningSoftBg,
+                    iconColor: p.warningOnSoft,
+                    valueColor: unpaidCount > 0 ? p.warningOnSoft : p.textPrimary,
                     isHighlighted: false,
                     onTap: () => setState(() {
                       _selectedFilter = 'Pending';
@@ -768,6 +806,8 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     bool isHighlighted = false,
     VoidCallback? onTap,
   }) {
+    final p = context.palette;
+    final isDark = context.isDark;
     return InkWell(
       borderRadius: BorderRadius.circular(22),
       onTap: onTap,
@@ -777,10 +817,10 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
         decoration: BoxDecoration(
           gradient: LinearGradient(
             colors: [
-              Colors.white,
+              p.cardGradientStart,
               isHighlighted
-                  ? iconBg.withValues(alpha: 0.45)
-                  : const Color(0xFFF5F8FD),
+                  ? iconBg.withValues(alpha: isDark ? 0.55 : 0.45)
+                  : p.cardGradientEnd,
             ],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
@@ -789,18 +829,20 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
           border: Border.all(
             color: isHighlighted
                 ? iconColor.withValues(alpha: 0.50)
-                : Colors.white.withValues(alpha: 0.95),
+                : (isDark ? p.border : Colors.white.withValues(alpha: 0.95)),
             width: 1.6,
           ),
           boxShadow: [
             BoxShadow(
-              color: Colors.white.withValues(alpha: 0.96),
+              color: p.topHighlightShadow,
               blurRadius: 10,
               offset: const Offset(-4, -4),
             ),
             BoxShadow(
-              color: (isHighlighted ? iconColor : const Color(0xFFC2CEE0))
-                  .withValues(alpha: isHighlighted ? 0.26 : 0.65),
+              color: isDark
+                  ? p.bottomDepthShadow
+                  : (isHighlighted ? iconColor : const Color(0xFFC2CEE0))
+                      .withValues(alpha: isHighlighted ? 0.26 : 0.65),
               blurRadius: 16,
               offset: const Offset(5, 7),
             ),
@@ -825,11 +867,11 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                     title,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
                       height: 1.15,
                       fontWeight: FontWeight.w800,
-                      color: AppColors.textPrimary,
+                      color: p.textPrimary,
                     ),
                   ),
                 ),
@@ -857,11 +899,11 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
               shadowDepth: 8,
               tintColor: isHighlighted
-                  ? iconBg.withValues(alpha: 0.48)
-                  : const Color(0xFFEDF2F9),
+                  ? iconBg.withValues(alpha: isDark ? 0.45 : 0.48)
+                  : p.recessedTintNeutral,
               innerShadowColor: isHighlighted
                   ? iconColor.withValues(alpha: 0.25)
-                  : const Color(0xFFC4D0E2),
+                  : p.recessedShadowNeutral,
               child: SizedBox(
                 width: double.infinity,
                 child: Column(
@@ -875,7 +917,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                         style: TextStyle(
                           fontSize: 19,
                           fontWeight: FontWeight.w900,
-                          color: valueColor ?? AppColors.textPrimary,
+                          color: valueColor ?? p.textPrimary,
                           letterSpacing: -0.3,
                         ),
                       ),
@@ -885,10 +927,10 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                       subtitle,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 10.5,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.textSecondary,
+                        color: p.textSecondary,
                       ),
                     ),
                   ],
@@ -912,6 +954,8 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
 
         if (totalAlerts == 0) return const SizedBox.shrink();
 
+        final p = context.palette;
+        final isDark = context.isDark;
         final alertItems = <Widget>[
           ...overdue.take(3).map((t) => _buildAlertTile(t, isOverdue: true)),
           ...dueSoon.take(3).map((t) => _buildAlertTile(t, isOverdue: false)),
@@ -921,24 +965,31 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
           margin: const EdgeInsets.only(bottom: 14),
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [Colors.white, Color(0xFFFFFAEE)],
+            gradient: LinearGradient(
+              colors: [
+                p.cardGradientStart,
+                isDark ? const Color(0xFF241B0A) : const Color(0xFFFFFAEE),
+              ],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
             borderRadius: BorderRadius.circular(22),
             border: Border.all(
-              color: Colors.white.withValues(alpha: 0.95),
+              color: isDark
+                  ? AppColors.warning.withValues(alpha: 0.35)
+                  : Colors.white.withValues(alpha: 0.95),
               width: 1.6,
             ),
             boxShadow: [
               BoxShadow(
-                color: Colors.white.withValues(alpha: 0.96),
+                color: p.topHighlightShadow,
                 blurRadius: 10,
                 offset: const Offset(-4, -4),
               ),
               BoxShadow(
-                color: const Color(0xFFD9B878).withValues(alpha: 0.34),
+                color: isDark
+                    ? p.bottomDepthShadow
+                    : const Color(0xFFD9B878).withValues(alpha: 0.34),
                 blurRadius: 16,
                 offset: const Offset(5, 7),
               ),
@@ -957,25 +1008,25 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                           borderRadius: 11,
                           padding: const EdgeInsets.all(7),
                           shadowDepth: 6,
-                          tintColor: AppColors.warningBg,
+                          tintColor: p.warningSoftBg,
                           innerShadowColor:
                               AppColors.warning.withValues(alpha: 0.32),
-                          child: const Icon(
+                          child: Icon(
                             Icons.alarm_rounded,
-                            color: AppColors.warningText,
+                            color: p.warningOnSoft,
                             size: 17,
                           ),
                         ),
                         const SizedBox(width: 9),
                         Flexible(
                           child: Text(
-                            'Rent Khatam Hone Wale Alerts ($totalAlerts)',
+                            context.l10n.rentExpiryAlertsTitle(totalAlerts),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontWeight: FontWeight.w800,
                               fontSize: 13,
-                              color: AppColors.warningText,
+                              color: p.warningOnSoft,
                             ),
                           ),
                         ),
@@ -994,10 +1045,10 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                         vertical: 5,
                       ),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: p.surface,
                         borderRadius: BorderRadius.circular(10),
                         border: Border.all(
-                          color: AppColors.primary.withValues(alpha: 0.2),
+                          color: p.primaryOnSoft.withValues(alpha: 0.25),
                         ),
                         boxShadow: [
                           BoxShadow(
@@ -1007,12 +1058,12 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                           ),
                         ],
                       ),
-                      child: const Text(
-                        'Sab Dekhein',
+                      child: Text(
+                        context.l10n.seeAll,
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.bold,
-                          color: AppColors.primary,
+                          color: p.primaryOnSoft,
                         ),
                       ),
                     ),
@@ -1027,8 +1078,8 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                   vertical: 10,
                 ),
                 shadowDepth: 8,
-                tintColor: const Color(0xFFFEF5DF),
-                innerShadowColor: const Color(0xFFE2C383),
+                tintColor: p.recessedTintWarning,
+                innerShadowColor: p.recessedShadowWarning,
                 child: Column(
                   children: [
                     for (int i = 0; i < alertItems.length; i++) ...[
@@ -1051,6 +1102,8 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   }
 
   Widget _buildAlertTile(TenantModel kirayedar, {required bool isOverdue}) {
+    final l10n = context.l10n;
+    final p = context.palette;
     final days = BillingCycleHelper.getDaysRemaining(kirayedar.nextDueDate);
     final due = _getEffectiveDue(kirayedar);
     return Row(
@@ -1064,17 +1117,25 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                   kirayedar.roomNumber.isNotEmpty
                       ? '${kirayedar.name} (${kirayedar.roomNumber})'
                       : kirayedar.name,
-                  style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12.5),
+                  style: TextStyle(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 12.5,
+                    color: p.textPrimary,
+                  ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
                 Text(
                   isOverdue
-                      ? '${days.abs()} din pehle khatam • ${due > 0 ? "₹${due.toStringAsFixed(0)} baki" : "Cycle renew karein"}'
-                      : '$days din me khatam (${BillingCycleHelper.formatDate(kirayedar.nextDueDate)})${due > 0 ? " • ₹${due.toStringAsFixed(0)} baki" : ""}',
+                      ? l10n.alertOverdueSub(days.abs(), due)
+                      : l10n.alertDueSoonSub(
+                          days,
+                          BillingCycleHelper.formatDate(kirayedar.nextDueDate),
+                          due,
+                        ),
                   style: TextStyle(
                     fontSize: 11,
-                    color: isOverdue ? AppColors.dangerText : AppColors.warningText,
+                    color: isOverdue ? p.dangerOnSoft : p.warningOnSoft,
                   ),
                 ),
               ],
@@ -1084,7 +1145,9 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
             decoration: BoxDecoration(
-              color: isOverdue ? AppColors.dangerBg : Colors.white.withValues(alpha: 0.75),
+              color: isOverdue
+                  ? p.dangerSoftBg
+                  : p.surface.withValues(alpha: 0.85),
               borderRadius: BorderRadius.circular(8),
               border: Border.all(
                 color: isOverdue
@@ -1093,11 +1156,13 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
               ),
             ),
             child: Text(
-              isOverdue ? 'Overdue' : (days == 0 ? 'Aaj Khatam' : '$days d baki'),
+              isOverdue
+                  ? l10n.overdueBadge
+                  : (days == 0 ? l10n.endingToday : l10n.daysLeftShort(days)),
               style: TextStyle(
                 fontSize: 10.5,
                 fontWeight: FontWeight.bold,
-                color: isOverdue ? AppColors.dangerText : AppColors.warningText,
+                color: isOverdue ? p.dangerOnSoft : p.warningOnSoft,
               ),
             ),
           ),
@@ -1121,26 +1186,27 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
           );
         }
         if (state is TenantError) {
+          final p = context.palette;
           return Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: AppColors.dangerBg,
+              color: p.dangerSoftBg,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppColors.danger.withValues(alpha: 0.2)),
+              border: Border.all(color: AppColors.danger.withValues(alpha: 0.25)),
             ),
             child: Row(
               children: [
-                const Icon(Icons.error_outline, color: AppColors.danger, size: 20),
+                Icon(Icons.error_outline, color: p.dangerOnSoft, size: 20),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    'Error: ${state.message}',
-                    style: const TextStyle(fontSize: 12, color: AppColors.dangerText),
+                    context.l10n.errorPrefix(state.message),
+                    style: TextStyle(fontSize: 12, color: p.dangerOnSoft),
                   ),
                 ),
                 TextButton(
                   onPressed: () => context.read<TenantBloc>().add(LoadTenants()),
-                  child: const Text('Retry'),
+                  child: Text(context.l10n.retry),
                 ),
               ],
             ),
@@ -1168,35 +1234,36 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
           }
 
           if (filtered.isEmpty) {
+            final p = context.palette;
             return Container(
               width: double.infinity,
               padding: const EdgeInsets.symmetric(vertical: 36, horizontal: 20),
               decoration: BoxDecoration(
-                color: AppColors.surface,
+                color: p.surface,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: AppColors.border),
+                border: Border.all(color: p.border),
               ),
               child: Column(
                 children: [
-                  const Icon(Icons.person_search_outlined, size: 42, color: AppColors.textMuted),
+                  Icon(Icons.person_search_outlined, size: 42, color: p.textMuted),
                   const SizedBox(height: 10),
                   Text(
                     _searchQuery.isEmpty && _selectedFilter == 'All'
-                        ? 'Abhi koi kirayedar add nahi hua hai'
-                        : 'Koi matching kirayedar nahi mila',
-                    style: const TextStyle(
+                        ? context.l10n.noTenantsAdded
+                        : context.l10n.noMatchingTenants,
+                    style: TextStyle(
                       fontWeight: FontWeight.bold,
                       fontSize: 14.5,
-                      color: AppColors.textPrimary,
+                      color: p.textPrimary,
                     ),
                   ),
                   const SizedBox(height: 4),
                   Text(
                     _searchQuery.isEmpty && _selectedFilter == 'All'
-                        ? 'Naya kirayedar add karne ke liye neeche button dabayein'
-                        : 'Search keyword ya filter change karke dekhein',
+                        ? context.l10n.tapButtonToAddFirst
+                        : context.l10n.tryChangingSearchFilter,
                     textAlign: TextAlign.center,
-                    style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                    style: TextStyle(fontSize: 12, color: p.textSecondary),
                   ),
                   if (_searchQuery.isEmpty && _selectedFilter == 'All') ...[
                     const SizedBox(height: 16),
@@ -1215,7 +1282,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                         );
                       },
                       icon: const Icon(Icons.person_add, size: 16),
-                      label: const Text('Pehla Kirayedar Add Karein'),
+                      label: Text(context.l10n.addFirstTenant),
                     ),
                   ],
                 ],
@@ -1256,24 +1323,25 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   }
 
   Widget _buildPaginationBar(int totalItems, int totalPages) {
+    final p = context.palette;
     final startNum = (_currentPage - 1) * _pageSize + 1;
     final endNum = (_currentPage * _pageSize).clamp(1, totalItems);
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: p.surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: p.border),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Text(
-            'Dikha raha: $startNum-$endNum / $totalItems',
-            style: const TextStyle(
+            context.l10n.showingPage(startNum, endNum, totalItems),
+            style: TextStyle(
               fontSize: 12,
-              color: AppColors.textSecondary,
+              color: p.textSecondary,
               fontWeight: FontWeight.w500,
             ),
           ),
@@ -1282,8 +1350,8 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
               IconButton(
                 icon: const Icon(Icons.chevron_left_rounded),
                 iconSize: 22,
-                color: AppColors.textPrimary,
-                tooltip: 'Previous Page',
+                color: p.textPrimary,
+                tooltip: context.l10n.prevPage,
                 onPressed: _currentPage > 1
                     ? () => setState(() => _currentPage--)
                     : null,
@@ -1291,23 +1359,23 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
-                  color: AppColors.surfaceMuted,
+                  color: p.surfaceMuted,
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Text(
                   '$_currentPage / $totalPages',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.bold,
-                    color: AppColors.textPrimary,
+                    color: p.textPrimary,
                   ),
                 ),
               ),
               IconButton(
                 icon: const Icon(Icons.chevron_right_rounded),
                 iconSize: 22,
-                color: AppColors.textPrimary,
-                tooltip: 'Next Page',
+                color: p.textPrimary,
+                tooltip: context.l10n.nextPage,
                 onPressed: _currentPage < totalPages
                     ? () => setState(() => _currentPage++)
                     : null,
@@ -1320,6 +1388,9 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   }
 
   Widget _buildKirayedarCard(BuildContext context, TenantModel kirayedar) {
+    final l10n = context.l10n;
+    final p = context.palette;
+    final isDark = context.isDark;
     final expiryStatus = BillingCycleHelper.getCycleExpiryStatus(kirayedar.nextDueDate);
     final daysRemaining = BillingCycleHelper.getDaysRemaining(kirayedar.nextDueDate);
 
@@ -1336,21 +1407,23 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     IconData cycleIcon;
     switch (expiryStatus) {
       case CycleExpiryStatus.expired:
-        cycleBg = AppColors.dangerBg;
-        cycleTextColor = AppColors.dangerText;
-        cycleLabel = '${daysRemaining.abs()}d Overdue';
+        cycleBg = p.dangerSoftBg;
+        cycleTextColor = p.dangerOnSoft;
+        cycleLabel = l10n.daysOverdueShort(daysRemaining.abs());
         cycleIcon = Icons.warning_amber_rounded;
         break;
       case CycleExpiryStatus.endingSoon:
-        cycleBg = AppColors.warningBg;
-        cycleTextColor = AppColors.warningText;
-        cycleLabel = daysRemaining == 0 ? 'Aaj Khatam' : '$daysRemaining din baki';
+        cycleBg = p.warningSoftBg;
+        cycleTextColor = p.warningOnSoft;
+        cycleLabel = daysRemaining == 0
+            ? l10n.endingToday
+            : l10n.daysRemainingLabel(daysRemaining);
         cycleIcon = Icons.alarm_rounded;
         break;
       case CycleExpiryStatus.active:
-        cycleBg = AppColors.primaryLight;
-        cycleTextColor = AppColors.primary;
-        cycleLabel = '$daysRemaining din baki';
+        cycleBg = p.primarySoftBg;
+        cycleTextColor = p.primaryOnSoft;
+        cycleLabel = l10n.daysRemainingLabel(daysRemaining);
         cycleIcon = Icons.schedule_rounded;
         break;
     }
@@ -1363,8 +1436,8 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
       margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
         // Cushioned Pillowy ("Gaddedar") Gradient
-        gradient: const LinearGradient(
-          colors: [Color(0xFFFFFFFF), Color(0xFFF3F6FC)],
+        gradient: LinearGradient(
+          colors: [p.cardGradientStart, p.cardGradientEnd],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -1372,19 +1445,19 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
         border: Border.all(
           color: expiryStatus == CycleExpiryStatus.expired
               ? AppColors.danger.withValues(alpha: 0.45)
-              : Colors.white.withValues(alpha: 0.92),
+              : (isDark ? p.border : Colors.white.withValues(alpha: 0.92)),
           width: 1.5,
         ),
         boxShadow: [
           // Top-left bright pillow highlight
           BoxShadow(
-            color: Colors.white.withValues(alpha: 0.95),
+            color: p.topHighlightShadow,
             blurRadius: 10,
             offset: const Offset(-4, -4),
           ),
           // Bottom-right soft cushioned elevation depth
           BoxShadow(
-            color: const Color(0xFFC8D3E6).withValues(alpha: 0.72),
+            color: p.bottomDepthShadow,
             blurRadius: 15,
             offset: const Offset(6, 7),
           ),
@@ -1439,10 +1512,10 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                           Flexible(
                             child: Text(
                               kirayedar.name,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w800,
-                                color: AppColors.textPrimary,
+                                color: p.textPrimary,
                                 letterSpacing: -0.2,
                               ),
                               maxLines: 1,
@@ -1458,25 +1531,27 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                                 padding: const EdgeInsets.symmetric(
                                     horizontal: 8, vertical: 3),
                                 decoration: BoxDecoration(
-                                  color: AppColors.roomTagBg,
+                                  color: p.roomTagBg,
                                   borderRadius: BorderRadius.circular(8),
-                                  border: Border.all(color: AppColors.roomTagBorder),
+                                  border: Border.all(
+                                    color: p.roomTagText.withValues(alpha: 0.28),
+                                  ),
                                 ),
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    const Icon(
+                                    Icon(
                                       Icons.meeting_room_rounded,
                                       size: 11.5,
-                                      color: AppColors.roomTagText,
+                                      color: p.roomTagText,
                                     ),
                                     const SizedBox(width: 3),
                                     Text(
                                       kirayedar.roomNumber,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 11,
                                         fontWeight: FontWeight.bold,
-                                        color: AppColors.roomTagText,
+                                        color: p.roomTagText,
                                       ),
                                     ),
                                   ],
@@ -1493,21 +1568,21 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                             Icons.phone_outlined,
                             size: 12.5,
                             color: kirayedar.phone.isNotEmpty
-                                ? AppColors.textSecondary
-                                : AppColors.textMuted,
+                                ? p.textSecondary
+                                : p.textMuted,
                           ),
                           const SizedBox(width: 4),
                           Flexible(
                             child: Text(
                               kirayedar.phone.isNotEmpty
                                   ? kirayedar.phone
-                                  : 'Mobile nahi diya',
+                                  : l10n.phoneNotGiven,
                               style: TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w500,
                                 color: kirayedar.phone.isNotEmpty
-                                    ? AppColors.textSecondary
-                                    : AppColors.textMuted,
+                                    ? p.textSecondary
+                                    : p.textMuted,
                               ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -1521,7 +1596,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                                 vertical: 2,
                               ),
                               decoration: BoxDecoration(
-                                color: AppColors.warningBg,
+                                color: p.warningSoftBg,
                                 borderRadius: BorderRadius.circular(8),
                                 border: Border.all(
                                   color: AppColors.warning.withValues(alpha: 0.3),
@@ -1530,18 +1605,18 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  const Icon(
+                                  Icon(
                                     Icons.electric_bolt_rounded,
                                     size: 11,
-                                    color: AppColors.warningText,
+                                    color: p.warningOnSoft,
                                   ),
                                   const SizedBox(width: 2),
                                   Text(
-                                    '${kirayedar.meterReading} Unit',
-                                    style: const TextStyle(
+                                    '${kirayedar.meterReading} ${l10n.unitLabel}',
+                                    style: TextStyle(
                                       fontSize: 10.5,
                                       fontWeight: FontWeight.bold,
-                                      color: AppColors.warningText,
+                                      color: p.warningOnSoft,
                                     ),
                                   ),
                                 ],
@@ -1586,11 +1661,11 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
             // 2. Unified "Daba Hua" (Recessed Sunken Cushion) Panel: Payment + Progress + Dates
             _RecessedCushionTray(
               tintColor: isFullPaid
-                  ? const Color(0xFFEAF7F0)
-                  : const Color(0xFFE9EFF8),
+                  ? p.recessedTintSuccess
+                  : p.recessedTintNeutral,
               innerShadowColor: isFullPaid
-                  ? const Color(0xFFC0DFCF)
-                  : const Color(0xFFC6D2E6),
+                  ? p.recessedShadowSuccess
+                  : p.recessedShadowNeutral,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -1602,15 +1677,15 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                         child: Text(
                           fullRent > 0
                               ? (due <= 0
-                                  ? '₹${fullRent.toStringAsFixed(0)} Pura Jama Hai ✓'
-                                  : '₹${fullRent.toStringAsFixed(0)} me se ₹${paid.toStringAsFixed(0)} jama hai')
-                              : 'Abhi Tak Jama: ₹${paid.toStringAsFixed(0)}',
+                                  ? l10n.fullRentPaidSummary(fullRent)
+                                  : l10n.partialRentSummary(fullRent, paid))
+                              : l10n.totalCollectedSoFar(paid),
                           style: TextStyle(
                             fontSize: 13.5,
                             fontWeight: FontWeight.bold,
                             color: isFullPaid
-                                ? AppColors.successText
-                                : AppColors.textPrimary,
+                                ? p.successOnSoft
+                                : p.textPrimary,
                           ),
                         ),
                       ),
@@ -1620,8 +1695,10 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                             const EdgeInsets.symmetric(horizontal: 9, vertical: 3.5),
                         decoration: BoxDecoration(
                           color: isFullPaid
-                              ? Colors.white.withValues(alpha: 0.85)
-                              : AppColors.dangerBg,
+                              ? (isDark
+                                  ? p.successSoftBg
+                                  : Colors.white.withValues(alpha: 0.85))
+                              : p.dangerSoftBg,
                           borderRadius: BorderRadius.circular(10),
                           boxShadow: [
                             BoxShadow(
@@ -1633,14 +1710,14 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                         ),
                         child: Text(
                           isFullPaid
-                              ? 'Full Paid'
-                              : '₹${due.toStringAsFixed(0)} Baki',
+                              ? l10n.fullPaidBadge
+                              : l10n.dueBadgeAmount(due),
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.bold,
                             color: isFullPaid
-                                ? AppColors.successText
-                                : AppColors.dangerText,
+                                ? p.successOnSoft
+                                : p.dangerOnSoft,
                           ),
                         ),
                       ),
@@ -1653,10 +1730,12 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                     Container(
                       height: 8,
                       decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.7),
+                        color: isDark
+                            ? p.surfaceMuted
+                            : Colors.white.withValues(alpha: 0.7),
                         borderRadius: BorderRadius.circular(8),
                         border: Border.all(
-                          color: const Color(0xFFCBD5E1).withValues(alpha: 0.6),
+                          color: p.border.withValues(alpha: 0.7),
                           width: 0.6,
                         ),
                       ),
@@ -1680,7 +1759,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                   Divider(
                     height: 1,
                     thickness: 1,
-                    color: const Color(0xFFCBD5E1).withValues(alpha: 0.55),
+                    color: p.border.withValues(alpha: 0.7),
                   ),
                   const SizedBox(height: 10),
 
@@ -1689,16 +1768,16 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                     child: Row(
                       children: [
                         _buildInfoColumn(
-                          'Room Aaya',
+                          l10n.roomArrivedDateCol,
                           BillingCycleHelper.formatDate(kirayedar.checkInDate),
                         ),
                         VerticalDivider(
                           width: 14,
                           thickness: 1,
-                          color: const Color(0xFFCBD5E1).withValues(alpha: 0.6),
+                          color: p.border.withValues(alpha: 0.7),
                         ),
                         _buildInfoColumn(
-                          'Agla Rent Date',
+                          l10n.nextDueDateCol,
                           BillingCycleHelper.formatDate(kirayedar.nextDueDate),
                           isAlert: expiryStatus == CycleExpiryStatus.expired ||
                               expiryStatus == CycleExpiryStatus.endingSoon,
@@ -1706,13 +1785,13 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                         VerticalDivider(
                           width: 14,
                           thickness: 1,
-                          color: const Color(0xFFCBD5E1).withValues(alpha: 0.6),
+                          color: p.border.withValues(alpha: 0.7),
                         ),
                         _buildInfoColumn(
-                          'Last Paid',
+                          l10n.lastPaidCol,
                           kirayedar.lastPaidDate != null
                               ? BillingCycleHelper.formatDate(kirayedar.lastPaidDate!)
-                              : 'Abhi Nahi',
+                              : l10n.notPaidYet,
                           isSecondary: kirayedar.lastPaidDate != null,
                         ),
                       ],
@@ -1763,9 +1842,9 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                         Icons.add_circle_outline_rounded,
                         size: 17,
                       ),
-                      label: const Text(
-                        '+ Paise Jodein',
-                        style: TextStyle(
+                      label: Text(
+                        l10n.addMoneyButton,
+                        style: const TextStyle(
                           fontWeight: FontWeight.bold,
                           fontSize: 12.5,
                         ),
@@ -1785,27 +1864,32 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                     Container(
                       margin: const EdgeInsets.only(right: 9),
                       decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          colors: [Color(0xFFFFFFFF), Color(0xFFEAF1FC)],
+                        gradient: LinearGradient(
+                          colors: [
+                            p.cardGradientStart,
+                            isDark
+                                ? p.primarySoftBg.withValues(alpha: 0.5)
+                                : const Color(0xFFEAF1FC),
+                          ],
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
                         ),
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
-                          color: AppColors.primary.withValues(alpha: 0.22),
+                          color: AppColors.primary.withValues(alpha: 0.25),
                         ),
                         boxShadow: [
                           BoxShadow(
-                            color: const Color(0xFFCBD5E1).withValues(alpha: 0.55),
+                            color: p.bottomDepthShadow,
                             blurRadius: 6,
                             offset: const Offset(2, 3),
                           ),
                         ],
                       ),
                       child: IconButton(
-                        icon: const Icon(Icons.edit_outlined,
-                            size: 18, color: AppColors.primaryDark),
-                        tooltip: 'Kirayedar Edit Karein',
+                        icon: Icon(Icons.edit_outlined,
+                            size: 18, color: p.primaryOnSoft),
+                        tooltip: l10n.editTenantTooltip,
                         constraints:
                             const BoxConstraints(minWidth: 40, minHeight: 40),
                         padding: EdgeInsets.zero,
@@ -1823,27 +1907,32 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                     // Cushioned Delete button
                     Container(
                       decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          colors: [Color(0xFFFFFFFF), Color(0xFFFEE2E2)],
+                        gradient: LinearGradient(
+                          colors: [
+                            p.cardGradientStart,
+                            isDark
+                                ? p.dangerSoftBg.withValues(alpha: 0.55)
+                                : const Color(0xFFFEE2E2),
+                          ],
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
                         ),
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
-                          color: AppColors.danger.withValues(alpha: 0.25),
+                          color: AppColors.danger.withValues(alpha: 0.28),
                         ),
                         boxShadow: [
                           BoxShadow(
-                            color: const Color(0xFFCBD5E1).withValues(alpha: 0.55),
+                            color: p.bottomDepthShadow,
                             blurRadius: 6,
                             offset: const Offset(2, 3),
                           ),
                         ],
                       ),
                       child: IconButton(
-                        icon: const Icon(Icons.delete_outline_rounded,
-                            size: 18, color: AppColors.dangerText),
-                        tooltip: 'Kirayedar Delete Karein',
+                        icon: Icon(Icons.delete_outline_rounded,
+                            size: 18, color: p.dangerOnSoft),
+                        tooltip: l10n.deleteTenantTooltip,
                         constraints:
                             const BoxConstraints(minWidth: 40, minHeight: 40),
                         padding: EdgeInsets.zero,
@@ -1866,9 +1955,10 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     bool isAlert = false,
     bool isSecondary = false,
   }) {
-    Color valueColor = AppColors.textPrimary;
-    if (isAlert) valueColor = AppColors.dangerText;
-    if (isSecondary) valueColor = AppColors.successText;
+    final p = context.palette;
+    Color valueColor = p.textPrimary;
+    if (isAlert) valueColor = p.dangerOnSoft;
+    if (isSecondary) valueColor = p.successOnSoft;
 
     return Expanded(
       child: Column(
@@ -1878,7 +1968,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 10, color: AppColors.textSecondary),
+            style: TextStyle(fontSize: 10, color: p.textSecondary),
           ),
           const SizedBox(height: 2),
           FittedBox(
@@ -1900,6 +1990,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
 
   void _confirmDeleteKirayedar(BuildContext context, TenantModel kirayedar) {
     final due = _getEffectiveDue(kirayedar);
+    final deletedMsg = context.readL10n.tenantDeletedSnack(kirayedar.name);
     DeleteTenantDialog.show(
       context: context,
       tenant: kirayedar,
@@ -1910,7 +2001,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
             );
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('${kirayedar.name} delete ho gaye'),
+            content: Text(deletedMsg),
             behavior: SnackBarBehavior.floating,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(10),
@@ -1967,10 +2058,14 @@ class _RecessedCushionTray extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bevelColor = context.isDark
+        ? Colors.white.withValues(alpha: 0.08)
+        : Colors.white.withValues(alpha: 0.92);
     return CustomPaint(
       painter: _RecessedCushionPainter(
         tintColor: tintColor,
         innerShadowColor: innerShadowColor,
+        highlightBevelColor: bevelColor,
         borderRadius: borderRadius,
         shadowDepth: shadowDepth,
       ),
@@ -1985,12 +2080,14 @@ class _RecessedCushionTray extends StatelessWidget {
 class _RecessedCushionPainter extends CustomPainter {
   final Color tintColor;
   final Color innerShadowColor;
+  final Color highlightBevelColor;
   final double borderRadius;
   final double shadowDepth;
 
   const _RecessedCushionPainter({
     required this.tintColor,
     required this.innerShadowColor,
+    required this.highlightBevelColor,
     this.borderRadius = 16,
     this.shadowDepth = 10,
   });
@@ -2038,7 +2135,7 @@ class _RecessedCushionPainter extends CustomPainter {
     canvas.drawRRect(
       rrect.shift(const Offset(-1, -1)),
       Paint()
-        ..color = Colors.white.withValues(alpha: 0.92)
+        ..color = highlightBevelColor
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.6,
     );
@@ -2059,6 +2156,7 @@ class _RecessedCushionPainter extends CustomPainter {
   bool shouldRepaint(covariant _RecessedCushionPainter oldDelegate) =>
       oldDelegate.tintColor != tintColor ||
       oldDelegate.innerShadowColor != innerShadowColor ||
+      oldDelegate.highlightBevelColor != highlightBevelColor ||
       oldDelegate.borderRadius != borderRadius ||
       oldDelegate.shadowDepth != shadowDepth;
 }
@@ -2066,9 +2164,13 @@ class _RecessedCushionPainter extends CustomPainter {
 /// Hyper-Liquid Morphing 3D Glass Capsule FAB with surface-tension corner wobble,
 /// sloshing multi-layer ocean waves, swirling viscous blobs, bubbles, and jelly bounce.
 class _CushionedAddTenantFab extends StatefulWidget {
+  final String label;
   final VoidCallback onPressed;
 
-  const _CushionedAddTenantFab({required this.onPressed});
+  const _CushionedAddTenantFab({
+    required this.label,
+    required this.onPressed,
+  });
 
   @override
   State<_CushionedAddTenantFab> createState() => _CushionedAddTenantFabState();
@@ -2255,9 +2357,9 @@ class _CushionedAddTenantFabState extends State<_CushionedAddTenantFab>
                             ),
                           ),
                           const SizedBox(width: 10),
-                          const Text(
-                            'Naya Kirayedar',
-                            style: TextStyle(
+                          Text(
+                            widget.label,
+                            style: const TextStyle(
                               color: Colors.white,
                               fontWeight: FontWeight.w800,
                               fontSize: 14.5,

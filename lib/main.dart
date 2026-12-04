@@ -3,8 +3,10 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'core/constants/app_colors.dart';
+import 'core/localization/bloc/language_bloc.dart';
 import 'core/services/connectivity_service.dart';
+import 'core/theme/app_theme.dart';
+import 'core/theme/bloc/theme_bloc.dart';
 import 'features/access/data/repositories/device_access_repository.dart';
 import 'features/access/presentation/bloc/access_bloc.dart';
 import 'features/auth/data/repositories/auth_repository.dart';
@@ -56,6 +58,12 @@ Future<void> main() async {
       ],
       child: MultiBlocProvider(
         providers: [
+          BlocProvider<LanguageBloc>(
+            create: (_) => LanguageBloc()..add(LoadLanguageEvent()),
+          ),
+          BlocProvider<ThemeBloc>(
+            create: (_) => ThemeBloc()..add(LoadThemeEvent()),
+          ),
           BlocProvider<AuthBloc>(
             create: (_) => AuthBloc(authRepository: authRepository)..add(CheckAuthStatus()),
           ),
@@ -80,24 +88,17 @@ class LodgeManagerApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'RoomP',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: AppColors.primary,
-          primary: AppColors.primary,
-          secondary: AppColors.success,
-          surface: AppColors.surface,
-        ),
-        scaffoldBackgroundColor: AppColors.background,
-        appBarTheme: const AppBarTheme(
-          elevation: 0,
-          centerTitle: false,
-        ),
-      ),
-      home: const SplashScreen(),
+    return BlocBuilder<ThemeBloc, ThemeState>(
+      builder: (context, themeState) {
+        return MaterialApp(
+          title: 'RoomP',
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.lightTheme,
+          darkTheme: AppTheme.darkTheme,
+          themeMode: themeState.themeMode,
+          home: const SplashScreen(),
+        );
+      },
     );
   }
 }

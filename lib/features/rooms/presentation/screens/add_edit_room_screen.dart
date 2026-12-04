@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:rentmt/core/constants/app_colors.dart';
+import 'package:rentmt/core/localization/bloc/language_bloc.dart';
+import 'package:rentmt/core/theme/app_theme_palette.dart';
 import 'package:rentmt/features/rooms/data/models/room_model.dart';
 import 'package:rentmt/features/rooms/presentation/bloc/room_bloc.dart';
 import 'package:rentmt/features/rooms/presentation/bloc/room_event.dart';
@@ -71,9 +73,12 @@ class _AddEditRoomScreenState extends State<AddEditRoomScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final p = context.palette;
     return Scaffold(
+      backgroundColor: p.background,
       appBar: AppBar(
-        title: Text(isEditing ? 'Edit Room' : 'Add New Room'),
+        title: Text(isEditing ? l10n.editRoomTitle : l10n.addNewRoomTitle),
         backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,
       ),
@@ -86,21 +91,21 @@ class _AddEditRoomScreenState extends State<AddEditRoomScreen> {
             children: [
               TextFormField(
                 controller: _roomNumberController,
-                decoration: const InputDecoration(
-                  labelText: 'Room Number (e.g. 101, A-1)',
-                  prefixIcon: Icon(Icons.meeting_room),
-                  border: OutlineInputBorder(),
+                decoration: InputDecoration(
+                  labelText: l10n.roomNumberFieldLabel,
+                  prefixIcon: const Icon(Icons.meeting_room),
+                  border: const OutlineInputBorder(),
                 ),
                 validator: (val) =>
-                    (val == null || val.trim().isEmpty) ? 'Room number required' : null,
+                    (val == null || val.trim().isEmpty) ? context.readL10n.errRoomNumberRequired : null,
               ),
               const SizedBox(height: 16),
               TextFormField(
                 controller: _floorController,
-                decoration: const InputDecoration(
-                  labelText: 'Floor (e.g. Ground, 1st, 2nd)',
-                  prefixIcon: Icon(Icons.layers),
-                  border: OutlineInputBorder(),
+                decoration: InputDecoration(
+                  labelText: l10n.floorFieldLabel,
+                  prefixIcon: const Icon(Icons.layers),
+                  border: const OutlineInputBorder(),
                 ),
               ),
               const SizedBox(height: 16),
@@ -110,14 +115,14 @@ class _AddEditRoomScreenState extends State<AddEditRoomScreen> {
                     child: TextFormField(
                       controller: _capacityController,
                       keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(
-                        labelText: 'Capacity (Beds)',
-                        prefixIcon: Icon(Icons.people),
-                        border: OutlineInputBorder(),
+                      decoration: InputDecoration(
+                        labelText: l10n.capacityFieldLabel,
+                        prefixIcon: const Icon(Icons.people),
+                        border: const OutlineInputBorder(),
                       ),
                       validator: (val) {
                         final n = int.tryParse(val ?? '');
-                        if (n == null || n <= 0) return 'Valid beds count';
+                        if (n == null || n <= 0) return context.readL10n.errValidBeds;
                         return null;
                       },
                     ),
@@ -127,14 +132,14 @@ class _AddEditRoomScreenState extends State<AddEditRoomScreen> {
                     child: TextFormField(
                       controller: _rentController,
                       keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(
-                        labelText: 'Rent / Person (₹)',
-                        prefixIcon: Icon(Icons.currency_rupee),
-                        border: OutlineInputBorder(),
+                      decoration: InputDecoration(
+                        labelText: l10n.rentPerPersonFieldLabel,
+                        prefixIcon: const Icon(Icons.currency_rupee),
+                        border: const OutlineInputBorder(),
                       ),
                       validator: (val) {
                         final n = double.tryParse(val ?? '');
-                        if (n == null || n < 0) return 'Valid rent';
+                        if (n == null || n < 0) return context.readL10n.errValidRent;
                         return null;
                       },
                     ),
@@ -145,10 +150,10 @@ class _AddEditRoomScreenState extends State<AddEditRoomScreen> {
               TextFormField(
                 controller: _notesController,
                 maxLines: 2,
-                decoration: const InputDecoration(
-                  labelText: 'Notes / Facilities (e.g. Attached washroom, AC)',
-                  prefixIcon: Icon(Icons.notes),
-                  border: OutlineInputBorder(),
+                decoration: InputDecoration(
+                  labelText: l10n.facilitiesFieldLabel,
+                  prefixIcon: const Icon(Icons.notes),
+                  border: const OutlineInputBorder(),
                 ),
               ),
               const SizedBox(height: 28),
@@ -163,7 +168,7 @@ class _AddEditRoomScreenState extends State<AddEditRoomScreen> {
                 ),
                 onPressed: _saveRoom,
                 child: Text(
-                  isEditing ? 'Save Changes' : 'Create Room',
+                  isEditing ? l10n.updateRoomBtn : l10n.saveRoomBtn,
                   style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                 ),
               ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:rentmt/core/constants/app_colors.dart';
+import 'package:rentmt/core/theme/app_theme_palette.dart';
 import 'package:rentmt/features/access/presentation/bloc/access_bloc.dart';
 import 'package:rentmt/features/access/presentation/bloc/access_event.dart';
 import 'package:rentmt/features/access/presentation/bloc/access_state.dart';
@@ -53,9 +54,9 @@ class _AccessGateState extends State<AccessGate> with WidgetsBindingObserver {
       },
       builder: (context, state) {
         if (state is AccessInitial || state is AccessChecking) {
-          return const Scaffold(
-            backgroundColor: AppColors.background,
-            body: Center(
+          return Scaffold(
+            backgroundColor: context.palette.background,
+            body: const Center(
               child: CircularProgressIndicator(color: AppColors.primary),
             ),
           );

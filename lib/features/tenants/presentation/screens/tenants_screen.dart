@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:rentmt/core/constants/app_colors.dart';
+import 'package:rentmt/core/localization/bloc/language_bloc.dart';
+import 'package:rentmt/core/theme/app_theme_palette.dart';
 import 'package:rentmt/core/utils/billing_cycle_helper.dart';
 import 'package:rentmt/features/billing/presentation/widgets/collect_rent_dialog.dart';
 import 'package:rentmt/features/tenants/data/models/tenant_model.dart';
@@ -22,10 +24,12 @@ class _TenantsScreenState extends State<TenantsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final p = context.palette;
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: p.background,
       appBar: AppBar(
-        title: const Text('Kirayedar & Rent Tracker', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white)),
+        title: Text(l10n.tenantTrackerTitle, style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white)),
         flexibleSpace: Container(
           decoration: const BoxDecoration(
             gradient: AppColors.appBarGradient,
@@ -38,7 +42,7 @@ class _TenantsScreenState extends State<TenantsScreen> {
         backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,
         icon: const Icon(Icons.person_add),
-        label: const Text('Naya Kirayedar'),
+        label: Text(l10n.newTenantFab),
         onPressed: () {
           Navigator.push(
             context,
@@ -53,17 +57,17 @@ class _TenantsScreenState extends State<TenantsScreen> {
             padding: const EdgeInsets.all(16.0),
             child: TextField(
               decoration: InputDecoration(
-                hintText: 'Kirayedar ka naam, room ya phone se khojein...',
+                hintText: l10n.searchTenantsScreenHint,
                 prefixIcon: const Icon(Icons.search),
                 filled: true,
-                fillColor: AppColors.surface,
+                fillColor: p.surface,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(color: AppColors.border),
+                  borderSide: BorderSide(color: p.border),
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(color: AppColors.border),
+                  borderSide: BorderSide(color: p.border),
                 ),
               ),
               onChanged: (val) {
@@ -97,9 +101,9 @@ class _TenantsScreenState extends State<TenantsScreen> {
                           const SizedBox(height: 12),
                           Text(
                             _searchQuery.isEmpty
-                                ? 'Abhi koi kirayedar add nahi hua hai'
-                                : 'Koi matching kirayedar nahi mila',
-                            style: const TextStyle(fontSize: 16, color: AppColors.textSecondary),
+                                ? l10n.noTenantsAdded
+                                : l10n.noMatchingTenants,
+                            style: TextStyle(fontSize: 16, color: p.textSecondary),
                           ),
                           if (_searchQuery.isEmpty) ...[
                             const SizedBox(height: 16),
@@ -111,7 +115,7 @@ class _TenantsScreenState extends State<TenantsScreen> {
                                 );
                               },
                               icon: const Icon(Icons.person_add),
-                              label: const Text('Pehla Kirayedar Add Karein'),
+                              label: Text(l10n.addFirstTenant),
                             ),
                           ],
                         ],
@@ -129,7 +133,7 @@ class _TenantsScreenState extends State<TenantsScreen> {
                   );
                 }
                 if (state is TenantError) {
-                  return Center(child: Text('Error: ${state.message}'));
+                  return Center(child: Text(l10n.errorPrefix(state.message)));
                 }
                 return const SizedBox.shrink();
               },
@@ -141,6 +145,8 @@ class _TenantsScreenState extends State<TenantsScreen> {
   }
 
   Widget _buildTenantCard(BuildContext context, TenantModel tenant) {
+    final l10n = context.l10n;
+    final p = context.palette;
     final status = BillingCycleHelper.getBillingStatus(
       dueDate: tenant.nextDueDate,
       pendingAmount: tenant.dueAmount,
@@ -152,19 +158,19 @@ class _TenantsScreenState extends State<TenantsScreen> {
     switch (status) {
       case BillingStatus.paid:
         statusColor = AppColors.secondary;
-        statusLabel = 'Paid';
+        statusLabel = l10n.fullPaidBadge;
         break;
       case BillingStatus.dueSoon:
         statusColor = AppColors.warning;
-        statusLabel = 'Due in $daysRemaining d';
+        statusLabel = l10n.dueInDaysShort(daysRemaining);
         break;
       case BillingStatus.overdue:
         statusColor = AppColors.danger;
-        statusLabel = 'Overdue by ${daysRemaining.abs()} d';
+        statusLabel = l10n.daysOverdueShort(daysRemaining.abs());
         break;
       case BillingStatus.active:
         statusColor = AppColors.primaryLight;
-        statusLabel = '$daysRemaining days left';
+        statusLabel = l10n.daysRemainingLabel(daysRemaining);
         break;
     }
 
@@ -176,11 +182,11 @@ class _TenantsScreenState extends State<TenantsScreen> {
         side: BorderSide(
           color: status == BillingStatus.overdue
               ? AppColors.danger.withOpacity(0.5)
-              : AppColors.border,
+              : p.border,
           width: status == BillingStatus.overdue ? 1.5 : 1.0,
         ),
       ),
-      color: AppColors.surface,
+      color: p.surface,
       child: Padding(
         padding: const EdgeInsets.all(16.0),
         child: Column(
@@ -209,19 +215,19 @@ class _TenantsScreenState extends State<TenantsScreen> {
                           children: [
                             Text(
                               tenant.name,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.bold,
-                                color: AppColors.textPrimary,
+                                color: p.textPrimary,
                               ),
                             ),
                             Text(
                               tenant.roomNumber.isNotEmpty
                                   ? 'Room ${tenant.roomNumber} • Ph: ${tenant.phone}'
                                   : 'Ph: +91 ${tenant.phone}',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 12,
-                                color: AppColors.textSecondary,
+                                color: p.textSecondary,
                               ),
                             ),
                           ],
@@ -253,16 +259,16 @@ class _TenantsScreenState extends State<TenantsScreen> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 _buildInfoColumn(
-                  'Check-in Date',
+                  l10n.roomArrivedDateCol,
                   BillingCycleHelper.formatDate(tenant.checkInDate),
                 ),
                 _buildInfoColumn(
-                  'Next Due Date',
+                  l10n.nextDueDateCol,
                   BillingCycleHelper.formatDate(tenant.nextDueDate),
                   isAlert: status == BillingStatus.overdue,
                 ),
                 _buildInfoColumn(
-                  'Paid Amount',
+                  l10n.paidChipLabel,
                   '₹${tenant.paidAmount.toStringAsFixed(0)}',
                 ),
               ],
@@ -285,7 +291,7 @@ class _TenantsScreenState extends State<TenantsScreen> {
                       ),
                     ),
                     icon: const Icon(Icons.payment, size: 16),
-                    label: const Text('Collect Rent', style: TextStyle(fontWeight: FontWeight.bold)),
+                    label: Text(l10n.collectRentBtn, style: const TextStyle(fontWeight: FontWeight.bold)),
                     onPressed: () {
                       showDialog(
                         context: context,
@@ -297,7 +303,7 @@ class _TenantsScreenState extends State<TenantsScreen> {
                   children: [
                     IconButton(
                       icon: const Icon(Icons.edit_outlined, size: 20),
-                      tooltip: 'Kirayedar Edit Karein',
+                      tooltip: l10n.editTenantTooltip,
                       onPressed: () {
                         Navigator.push(
                           context,
@@ -309,7 +315,7 @@ class _TenantsScreenState extends State<TenantsScreen> {
                     ),
                     IconButton(
                       icon: const Icon(Icons.logout, size: 20, color: AppColors.danger),
-                      tooltip: 'Kirayedar Remove Karein',
+                      tooltip: l10n.removeTenantTooltip,
                       onPressed: () => _confirmCheckoutTenant(context, tenant),
                     ),
                   ],
@@ -323,6 +329,7 @@ class _TenantsScreenState extends State<TenantsScreen> {
   }
 
   Widget _buildInfoColumn(String label, String value, {bool isAlert = false}) {
+    final p = context.palette;
     return Expanded(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -331,7 +338,7 @@ class _TenantsScreenState extends State<TenantsScreen> {
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 10.5, color: AppColors.textSecondary),
+            style: TextStyle(fontSize: 10.5, color: p.textSecondary),
           ),
           const SizedBox(height: 2),
           FittedBox(
@@ -342,7 +349,7 @@ class _TenantsScreenState extends State<TenantsScreen> {
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.bold,
-                color: isAlert ? AppColors.danger : AppColors.textPrimary,
+                color: isAlert ? p.dangerOnSoft : p.textPrimary,
               ),
             ),
           ),
@@ -356,7 +363,7 @@ class _TenantsScreenState extends State<TenantsScreen> {
       context: context,
       tenant: tenant,
       effectiveDue: tenant.dueAmount,
-      confirmLabel: 'Checkout',
+      isCheckout: true,
       onConfirmDelete: () {
         context.read<TenantBloc>().add(
               DeleteTenantEvent(tenantId: tenant.id, roomId: tenant.roomId),
