@@ -133,6 +133,7 @@ class _CollectRentDialogState extends State<CollectRentDialog> {
       ),
       content: Form(
         key: _formKey,
+        autovalidateMode: AutovalidateMode.onUserInteraction,
         child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -249,6 +250,12 @@ class _CollectRentDialogState extends State<CollectRentDialog> {
                 validator: (val) {
                   final n = double.tryParse(val ?? '');
                   if (n == null || n <= 0) return 'Sahi amount daalein';
+                  final maxAllowed = _advanceNextCycle ? fullRent : currentDue;
+                  if (maxAllowed > 0 && n > maxAllowed) {
+                    return _advanceNextCycle
+                        ? 'Pura kiraya ₹${fullRent.toStringAsFixed(0)} se zyada nahi'
+                        : 'Baki rent ₹${currentDue.toStringAsFixed(0)} se zyada nahi';
+                  }
                   return null;
                 },
               ),

@@ -8,6 +8,7 @@ import 'package:rentmt/features/tenants/presentation/bloc/tenant_bloc.dart';
 import 'package:rentmt/features/tenants/presentation/bloc/tenant_event.dart';
 import 'package:rentmt/features/tenants/presentation/bloc/tenant_state.dart';
 import 'package:rentmt/features/tenants/presentation/screens/add_edit_tenant_screen.dart';
+import 'package:rentmt/features/tenants/presentation/widgets/delete_tenant_dialog.dart';
 
 class TenantsScreen extends StatefulWidget {
   const TenantsScreen({super.key});
@@ -268,27 +269,30 @@ class _TenantsScreenState extends State<TenantsScreen> {
             ),
             const SizedBox(height: 14),
             Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              mainAxisAlignment: tenant.dueAmount > 0
+                  ? MainAxisAlignment.spaceBetween
+                  : MainAxisAlignment.end,
               children: [
-                // Quick Collect Button
-                ElevatedButton.icon(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.secondary,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
+                // Quick Collect Button (only when rent is pending)
+                if (tenant.dueAmount > 0)
+                  ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.secondary,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
                     ),
+                    icon: const Icon(Icons.payment, size: 16),
+                    label: const Text('Collect Rent', style: TextStyle(fontWeight: FontWeight.bold)),
+                    onPressed: () {
+                      showDialog(
+                        context: context,
+                        builder: (_) => CollectRentDialog(tenant: tenant),
+                      );
+                    },
                   ),
-                  icon: const Icon(Icons.payment, size: 16),
-                  label: const Text('Collect Rent', style: TextStyle(fontWeight: FontWeight.bold)),
-                  onPressed: () {
-                    showDialog(
-                      context: context,
-                      builder: (_) => CollectRentDialog(tenant: tenant),
-                    );
-                  },
-                ),
                 Row(
                   children: [
                     IconButton(
@@ -348,30 +352,16 @@ class _TenantsScreenState extends State<TenantsScreen> {
   }
 
   void _confirmCheckoutTenant(BuildContext context, TenantModel tenant) {
-    showDialog(
+    DeleteTenantDialog.show(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('${tenant.name} ko hatayein?'),
-        content: Text(
-          'Room ${tenant.roomNumber} me ek bed khali ho jayega aur kirayedar ka record delete ho jayega.\n\nBaki Rent: ₹${tenant.dueAmount.toStringAsFixed(0)}',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: AppColors.danger),
-            onPressed: () {
-              context.read<TenantBloc>().add(
-                    DeleteTenantEvent(tenantId: tenant.id, roomId: tenant.roomId),
-                  );
-              Navigator.pop(ctx);
-            },
-            child: const Text('Checkout', style: TextStyle(color: Colors.white)),
-          ),
-        ],
-      ),
+      tenant: tenant,
+      effectiveDue: tenant.dueAmount,
+      confirmLabel: 'Checkout',
+      onConfirmDelete: () {
+        context.read<TenantBloc>().add(
+              DeleteTenantEvent(tenantId: tenant.id, roomId: tenant.roomId),
+            );
+      },
     );
   }
 }

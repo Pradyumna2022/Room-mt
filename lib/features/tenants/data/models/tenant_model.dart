@@ -15,6 +15,7 @@ class TenantModel extends Equatable {
   final double paidAmount;
   final double dueAmount;
   final bool isActive;
+  final String meterReading;
   final String notes;
   final DateTime createdAt;
 
@@ -32,6 +33,7 @@ class TenantModel extends Equatable {
     this.paidAmount = 0.0,
     this.dueAmount = 0.0,
     this.isActive = true,
+    this.meterReading = '',
     this.notes = '',
     DateTime? createdAt,
   }) : createdAt = createdAt ?? checkInDate;
@@ -50,6 +52,7 @@ class TenantModel extends Equatable {
     double? paidAmount,
     double? dueAmount,
     bool? isActive,
+    String? meterReading,
     String? notes,
     DateTime? createdAt,
   }) {
@@ -67,6 +70,7 @@ class TenantModel extends Equatable {
       paidAmount: paidAmount ?? this.paidAmount,
       dueAmount: dueAmount ?? this.dueAmount,
       isActive: isActive ?? this.isActive,
+      meterReading: meterReading ?? this.meterReading,
       notes: notes ?? this.notes,
       createdAt: createdAt ?? this.createdAt,
     );
@@ -87,6 +91,7 @@ class TenantModel extends Equatable {
       'paidAmount': paidAmount,
       'dueAmount': dueAmount,
       'isActive': isActive,
+      'meterReading': meterReading,
       'notes': notes,
       'createdAt': Timestamp.fromDate(createdAt),
     };
@@ -116,6 +121,7 @@ class TenantModel extends Equatable {
       paidAmount: (map['paidAmount'] ?? 0.0).toDouble(),
       dueAmount: (map['dueAmount'] ?? 0.0).toDouble(),
       isActive: map['isActive'] ?? true,
+      meterReading: map['meterReading']?.toString() ?? '',
       notes: map['notes'] ?? '',
       createdAt: created,
     );
@@ -136,6 +142,7 @@ class TenantModel extends Equatable {
         paidAmount,
         dueAmount,
         isActive,
+        meterReading,
         notes,
         createdAt,
       ];

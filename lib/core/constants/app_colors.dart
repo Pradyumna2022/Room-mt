@@ -7,11 +7,11 @@ class AppColors {
   static const Color primaryLight = Color(0xFFDBEAFE); // Soft Blue 100
   static const Color primaryNavy = Color(0xFF0F172A); // Rich Slate Navy
 
-  // Background & Surfaces (Distinct Contrast)
-  static const Color background = Color(0xFFF1F5F9); // Clean Modern Slate Canvas
+  // Background & Surfaces (Soft Pearl Canvas for Cushioned Depth)
+  static const Color background = Color(0xFFEEF2F9); // Soft Pearl Slate
   static const Color surface = Colors.white; // Elevated Pure White Card
   static const Color surfaceMuted = Color(0xFFE2E8F0); // Subtle Slate Divider/Input
-  static const Color surfaceElevated = Color(0xFFF8FAFC);
+  static const Color surfaceElevated = Color(0xFFF4F7FC);
   static const Color border = Color(0xFFE2E8F0); // Card & Input Borders
 
   // Typography

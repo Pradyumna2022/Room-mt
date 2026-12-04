@@ -19,12 +19,26 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
   late final Animation<double> _fadeIn;
   late final Animation<Offset> _slideUp;
 
+  // Continuous 6s animated 3D room construction & management visual
+  late final AnimationController _videoSceneController;
+
+  // 2.8-second pure hover spotlight directly on the Google Login button
+  late final AnimationController _hoverController;
+  bool _isLoginHovered = false;
+  bool _isButtonPressed = false;
+
+  // Continuous aura rotation, chevron wave, and tap shockwave
+  late final AnimationController _auraController;
+  late final AnimationController _tapPulseController;
+
+  // Login success celebration
   late final AnimationController _successController;
   late final Animation<double> _successScale;
   late final Animation<double> _sparkleProgress;
 
   bool _loginSuccess = false;
   String _loggedInName = '';
+  String? _loggedInPhotoUrl;
 
   @override
   void initState() {
@@ -32,32 +46,70 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
 
     _entryController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 750),
+      duration: const Duration(milliseconds: 700),
     );
     _fadeIn = CurvedAnimation(parent: _entryController, curve: Curves.easeOut);
     _slideUp = Tween<Offset>(
-      begin: const Offset(0, 0.08),
+      begin: const Offset(0, 0.06),
       end: Offset.zero,
     ).animate(CurvedAnimation(parent: _entryController, curve: Curves.easeOutCubic));
     _entryController.forward();
 
+    _videoSceneController = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 6),
+    )..repeat();
+
+    _hoverController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1400),
+    );
+
+    _auraController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 3600),
+    )..repeat();
+
+    _tapPulseController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 650),
+    );
+
+    // Pure 2.8s hover spotlight directly on the Google Login button
+    Future.delayed(const Duration(milliseconds: 1700), () {
+      if (!mounted || _loginSuccess) return;
+      setState(() => _isLoginHovered = true);
+      _hoverController.repeat(reverse: true);
+
+      Future.delayed(const Duration(milliseconds: 2800), () {
+        if (!mounted) return;
+        setState(() => _isLoginHovered = false);
+        _hoverController.stop();
+        _hoverController.value = 0.0;
+      });
+    });
+
     _successController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1050),
+      duration: const Duration(milliseconds: 1450),
     );
     _successScale = CurvedAnimation(
       parent: _successController,
-      curve: const Interval(0.0, 0.55, curve: Curves.elasticOut),
+      curve: const Interval(0.0, 0.48, curve: Curves.elasticOut),
     );
     _sparkleProgress = CurvedAnimation(
       parent: _successController,
-      curve: const Interval(0.1, 1.0, curve: Curves.easeOutCubic),
+      curve: const Interval(0.05, 1.0, curve: Curves.easeOutCubic),
     );
   }
 
   @override
   void dispose() {
     _entryController.dispose();
+    _videoSceneController.dispose();
+    _hoverController.dispose();
+    _auraController.dispose();
+    _tapPulseController.dispose();
     _successController.dispose();
     super.dispose();
   }
@@ -70,17 +122,20 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
 
     setState(() {
       _loginSuccess = true;
+      _isLoginHovered = false;
       _loggedInName = name;
+      _loggedInPhotoUrl = state.user.photoURL;
     });
+    _hoverController.stop();
 
     await _successController.forward();
-    await Future.delayed(const Duration(milliseconds: 350));
+    await Future.delayed(const Duration(milliseconds: 220));
     if (!mounted) return;
 
     Navigator.pushReplacement(
       context,
       PageRouteBuilder(
-        transitionDuration: const Duration(milliseconds: 500),
+        transitionDuration: const Duration(milliseconds: 520),
         pageBuilder: (context, animation, secondaryAnimation) =>
             const AccessGate(),
         transitionsBuilder: (context, animation, secondaryAnimation, child) {
@@ -93,10 +148,15 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
     );
   }
 
+  void _triggerGoogleLogin() {
+    _tapPulseController.forward(from: 0.0);
+    context.read<AuthBloc>().add(GoogleSignInRequested());
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: const Color(0xFFF8FAFC),
       body: BlocConsumer<AuthBloc, AuthState>(
         listener: (context, state) {
           if (state is Authenticated) {
@@ -118,32 +178,57 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
 
           return Stack(
             children: [
-              // Subtle top-right and bottom-left ambient decorative circles
-              Positioned(
-                top: -70,
-                right: -60,
-                child: Container(
-                  width: 210,
-                  height: 210,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: AppColors.primary.withValues(alpha: 0.06),
-                  ),
-                ),
-              ),
-              Positioned(
-                bottom: -80,
-                left: -60,
-                child: Container(
-                  width: 220,
-                  height: 220,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: AppColors.success.withValues(alpha: 0.06),
-                  ),
-                ),
+              // Clean Bright White / Soft-Pastel Ambient Backdrop
+              AnimatedBuilder(
+                animation: _auraController,
+                builder: (context, _) {
+                  final phase = _auraController.value * 2 * math.pi;
+                  return Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      Container(
+                        decoration: const BoxDecoration(
+                          gradient: LinearGradient(
+                            colors: [
+                              Color(0xFFFFFFFF),
+                              Color(0xFFF1F5F9),
+                              Color(0xFFEFF6FF),
+                            ],
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                          ),
+                        ),
+                      ),
+                      Positioned(
+                        top: -80 + math.sin(phase) * 20,
+                        right: -60 + math.cos(phase) * 20,
+                        child: Container(
+                          width: 240,
+                          height: 240,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: AppColors.primaryLight.withValues(alpha: 0.55),
+                          ),
+                        ),
+                      ),
+                      Positioned(
+                        bottom: -90 - math.sin(phase) * 18,
+                        left: -60 - math.cos(phase) * 18,
+                        child: Container(
+                          width: 240,
+                          height: 240,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: AppColors.successBg.withValues(alpha: 0.65),
+                          ),
+                        ),
+                      ),
+                    ],
+                  );
+                },
               ),
 
+              // Foreground Content
               SafeArea(
                 child: LayoutBuilder(
                   builder: (context, viewportConstraints) {
@@ -160,219 +245,431 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
                               position: _slideUp,
                               child: Padding(
                                 padding: const EdgeInsets.symmetric(
-                                    horizontal: 24.0, vertical: 20),
+                                    horizontal: 22.0, vertical: 18),
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.stretch,
                                   children: [
                                     const Spacer(),
 
-                          // App Logo Badge with Uploaded RoomP Icon
-                          Center(
-                            child: Container(
-                              width: 92,
-                              height: 92,
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(24),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: AppColors.primary.withValues(alpha: 0.28),
-                                    blurRadius: 22,
-                                    offset: const Offset(0, 10),
-                                  ),
-                                ],
-                              ),
-                              child: ClipRRect(
-                                borderRadius: BorderRadius.circular(24),
-                                child: Image.asset(
-                                  'assets/images/app_icon.jpg',
-                                  fit: BoxFit.cover,
-                                ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 20),
-
-                          // Simple, clear Hindi/Hinglish Headline
-                          const Text(
-                            'RoomP',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: 28,
-                              fontWeight: FontWeight.bold,
-                              color: AppColors.textPrimary,
-                              letterSpacing: -0.2,
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          const Text(
-                            'Apne sabhi rooms aur kirayedar ka\npoore mahine ka aasan hisab',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: 14,
-                              color: AppColors.textSecondary,
-                              height: 1.4,
-                            ),
-                          ),
-                          const SizedBox(height: 32),
-
-                          // Clean Simple Highlights (no jargon!)
-                          _buildSimpleCard(
-                            icon: Icons.people_alt_rounded,
-                            iconBg: AppColors.primaryLight,
-                            iconColor: AppColors.primary,
-                            title: 'Sabhi Kirayedar Ek Jagah',
-                            subtitle: 'Kaun kis room me hai, turant dekhein',
-                          ),
-                          const SizedBox(height: 12),
-                          _buildSimpleCard(
-                            icon: Icons.account_balance_wallet_rounded,
-                            iconBg: AppColors.successBg,
-                            iconColor: AppColors.successText,
-                            title: 'Jama aur Baki ka Hisab',
-                            subtitle: 'Kitna mila aur kitna baki hai, sab clear',
-                          ),
-                          const SizedBox(height: 12),
-                          _buildSimpleCard(
-                            icon: Icons.notifications_active_rounded,
-                            iconBg: AppColors.warningBg,
-                            iconColor: AppColors.warningText,
-                            title: '2 Din Pehle Yaad Dilaye',
-                            subtitle: 'Mahina khatam hone se pehle alert milega',
-                          ),
-
-                          const Spacer(),
-
-                          // Morphing Animated Google Login Button
-                          Center(
-                            child: AnimatedContainer(
-                              duration: const Duration(milliseconds: 360),
-                              curve: Curves.easeInOutBack,
-                              width: isCompact
-                                  ? 60.0
-                                  : (viewportConstraints.maxWidth - 48).clamp(200.0, 520.0),
-                              height: isCompact ? 60.0 : 56.0,
-                              decoration: BoxDecoration(
-                                color: _loginSuccess ? AppColors.success : AppColors.surface,
-                                borderRadius: BorderRadius.circular(isCompact ? 30 : 16),
-                                border: Border.all(
-                                  color: _loginSuccess
-                                      ? AppColors.success
-                                      : AppColors.border,
-                                  width: 1.4,
-                                ),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: (_loginSuccess
-                                            ? AppColors.success
-                                            : const Color(0xFF0F172A))
-                                        .withValues(alpha: _loginSuccess ? 0.35 : 0.08),
-                                    blurRadius: 16,
-                                    offset: const Offset(0, 6),
-                                  ),
-                                ],
-                              ),
-                              child: Material(
-                                color: Colors.transparent,
-                                child: InkWell(
-                                  borderRadius: BorderRadius.circular(isCompact ? 30 : 16),
-                                  onTap: isCompact
-                                      ? null
-                                      : () {
-                                          context
-                                              .read<AuthBloc>()
-                                              .add(GoogleSignInRequested());
-                                        },
-                                  child: AnimatedSwitcher(
-                                    duration: const Duration(milliseconds: 220),
-                                    child: _loginSuccess
-                                        ? const Icon(
-                                            Icons.check_rounded,
-                                            key: ValueKey('done'),
-                                            color: Colors.white,
-                                            size: 30,
-                                          )
-                                        : isLoading
-                                            ? const SizedBox(
-                                                key: ValueKey('loading'),
-                                                width: 26,
-                                                height: 26,
-                                                child: CircularProgressIndicator(
-                                                  strokeWidth: 2.8,
-                                                  color: AppColors.primary,
-                                                ),
-                                              )
-                                            : Padding(
-                                                key: const ValueKey('btn'),
-                                                padding: const EdgeInsets.symmetric(horizontal: 12),
-                                                child: FittedBox(
-                                                  fit: BoxFit.scaleDown,
-                                                  child: Row(
-                                                    mainAxisAlignment: MainAxisAlignment.center,
-                                                    children: [
-                                                      const SizedBox(
-                                                        width: 24,
-                                                        height: 24,
-                                                        child: CustomPaint(
-                                                          painter: _GoogleLogoPainter(),
-                                                        ),
-                                                      ),
-                                                      const SizedBox(width: 12),
-                                                      const Text(
-                                                        'Google se Login Karein',
-                                                        style: TextStyle(
-                                                          fontSize: 15.5,
-                                                          fontWeight: FontWeight.bold,
-                                                          color: AppColors.textPrimary,
-                                                        ),
-                                                      ),
-                                                      const SizedBox(width: 8),
-                                                      Container(
-                                                        padding: const EdgeInsets.all(4),
-                                                        decoration: BoxDecoration(
-                                                          color: AppColors.primaryLight,
-                                                          borderRadius: BorderRadius.circular(8),
-                                                        ),
-                                                        child: const Icon(
-                                                          Icons.arrow_forward_rounded,
-                                                          size: 16,
-                                                          color: AppColors.primary,
-                                                        ),
-                                                      ),
-                                                    ],
-                                                  ),
-                                                ),
+                                    // Clean Bright RoomP Header (High-Contrast Slate Typography)
+                                    Row(
+                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      children: [
+                                        Container(
+                                          width: 58,
+                                          height: 58,
+                                          decoration: BoxDecoration(
+                                            borderRadius: BorderRadius.circular(16),
+                                            boxShadow: [
+                                              BoxShadow(
+                                                color: AppColors.primary
+                                                    .withValues(alpha: 0.20),
+                                                blurRadius: 16,
+                                                offset: const Offset(0, 6),
                                               ),
-                                  ),
+                                            ],
+                                          ),
+                                          child: ClipRRect(
+                                            borderRadius: BorderRadius.circular(16),
+                                            child: Image.asset(
+                                              'assets/images/app_icon.jpg',
+                                              fit: BoxFit.cover,
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 14),
+                                        const Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              'RoomP',
+                                              style: TextStyle(
+                                                fontSize: 28,
+                                                fontWeight: FontWeight.w800,
+                                                color: AppColors.textPrimary,
+                                                letterSpacing: -0.3,
+                                              ),
+                                            ),
+                                            Text(
+                                              'Smart Room Management',
+                                              style: TextStyle(
+                                                fontSize: 13.5,
+                                                color: AppColors.textSecondary,
+                                                fontWeight: FontWeight.w600,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 24),
+
+                                    // Bright & Crisp Animated 3D Room Construction & Management Scene
+                                    _RoomMotionVideoBox(
+                                      controller: _videoSceneController,
+                                    ),
+
+                                    const Spacer(),
+
+                                    // Clean White Pearl Google Login Button with 4-Color Rotating Aura
+                                    Center(
+                                      child: SizedBox(
+                                        height: 92,
+                                        child: Stack(
+                                          alignment: Alignment.center,
+                                          children: [
+                                            // Expanding Tap Shockwave Ring
+                                            AnimatedBuilder(
+                                              animation: _tapPulseController,
+                                              builder: (context, _) {
+                                                final p = _tapPulseController.value;
+                                                if (p <= 0 || p >= 1) {
+                                                  return const SizedBox.shrink();
+                                                }
+                                                return Container(
+                                                  width: 70 + (220 * p),
+                                                  height: 60 + (28 * p),
+                                                  decoration: BoxDecoration(
+                                                    borderRadius:
+                                                        BorderRadius.circular(36),
+                                                    border: Border.all(
+                                                      color: AppColors.primary
+                                                          .withValues(
+                                                              alpha: (1 - p) * 0.65),
+                                                      width: 2.4 * (1 - p),
+                                                    ),
+                                                  ),
+                                                );
+                                              },
+                                            ),
+
+                                            AnimatedBuilder(
+                                              animation: Listenable.merge(
+                                                  [_hoverController, _auraController]),
+                                              builder: (context, _) {
+                                                final hoverVal =
+                                                    _isLoginHovered && !isCompact
+                                                        ? _hoverController.value
+                                                        : 0.0;
+                                                final pressScale =
+                                                    _isButtonPressed && !isCompact
+                                                        ? 0.96
+                                                        : 1.0;
+                                                final hoverScale =
+                                                    _isLoginHovered && !isCompact
+                                                        ? (1.0 + 0.036 * hoverVal)
+                                                        : 1.0;
+                                                final finalScale =
+                                                    hoverScale * pressScale;
+                                                final auraAngle =
+                                                    _auraController.value * 2 * math.pi;
+                                                final sheenPos =
+                                                    ((_auraController.value * 1.45) %
+                                                            1.45) -
+                                                        0.22;
+
+                                                return Transform.scale(
+                                                  scale: finalScale,
+                                                  child: AnimatedContainer(
+                                                    duration: const Duration(
+                                                        milliseconds: 350),
+                                                    curve: Curves.easeInOutCubic,
+                                                    width: isCompact
+                                                        ? 66.0
+                                                        : (viewportConstraints.maxWidth -
+                                                                44)
+                                                            .clamp(230.0, 520.0),
+                                                    height: 64.0,
+                                                    padding: const EdgeInsets.all(2.4),
+                                                    decoration: BoxDecoration(
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                              isCompact ? 32 : 20),
+                                                      gradient: _loginSuccess
+                                                          ? const LinearGradient(
+                                                              colors: [
+                                                                Color(0xFF10B981),
+                                                                Color(0xFF34D399),
+                                                              ],
+                                                            )
+                                                          : SweepGradient(
+                                                              transform:
+                                                                  GradientRotation(
+                                                                      auraAngle),
+                                                              colors: const [
+                                                                Color(0xFF4285F4),
+                                                                Color(0xFFEA4335),
+                                                                Color(0xFFFBBC05),
+                                                                Color(0xFF34A853),
+                                                                Color(0xFF4285F4),
+                                                              ],
+                                                            ),
+                                                      boxShadow: [
+                                                        BoxShadow(
+                                                          color: (_loginSuccess
+                                                                  ? AppColors.success
+                                                                  : AppColors.primary)
+                                                              .withValues(
+                                                            alpha: _loginSuccess
+                                                                ? 0.35
+                                                                : (_isLoginHovered
+                                                                    ? 0.24 +
+                                                                        (0.14 * hoverVal)
+                                                                    : 0.14),
+                                                          ),
+                                                          blurRadius: _isLoginHovered
+                                                              ? 24
+                                                              : 16,
+                                                          spreadRadius: _isLoginHovered
+                                                              ? 2.0
+                                                              : 0.0,
+                                                          offset: const Offset(0, 6),
+                                                        ),
+                                                      ],
+                                                    ),
+                                                    child: ClipRRect(
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                              isCompact ? 30 : 18),
+                                                      child: Container(
+                                                        decoration: BoxDecoration(
+                                                          gradient: _loginSuccess
+                                                              ? const LinearGradient(
+                                                                  colors: [
+                                                                    Color(0xFF10B981),
+                                                                    Color(0xFF059669),
+                                                                  ],
+                                                                )
+                                                              : const LinearGradient(
+                                                                  colors: [
+                                                                    Color(0xFFFFFFFF),
+                                                                    Color(0xFFF8FAFC),
+                                                                  ],
+                                                                  begin: Alignment
+                                                                      .topCenter,
+                                                                  end: Alignment
+                                                                      .bottomCenter,
+                                                                ),
+                                                        ),
+                                                        child: Stack(
+                                                          alignment: Alignment.center,
+                                                          children: [
+                                                            // Soft Blue Diagonal Glass Sheen Sweep
+                                                            if (!isCompact)
+                                                              Positioned.fill(
+                                                                child: IgnorePointer(
+                                                                  child:
+                                                                      FractionalTranslation(
+                                                                    translation: Offset(
+                                                                        sheenPos * 2 -
+                                                                            1,
+                                                                        0),
+                                                                    child:
+                                                                        Transform.rotate(
+                                                                      angle: 0.42,
+                                                                      child: Container(
+                                                                        width: 48,
+                                                                        decoration:
+                                                                            BoxDecoration(
+                                                                          gradient:
+                                                                              LinearGradient(
+                                                                            colors: [
+                                                                              AppColors
+                                                                                  .primaryLight
+                                                                                  .withValues(alpha: 0.0),
+                                                                              AppColors
+                                                                                  .primaryLight
+                                                                                  .withValues(alpha: 0.55),
+                                                                              AppColors
+                                                                                  .primaryLight
+                                                                                  .withValues(alpha: 0.0),
+                                                                            ],
+                                                                          ),
+                                                                        ),
+                                                                      ),
+                                                                    ),
+                                                                  ),
+                                                                ),
+                                                              ),
+
+                                                            Material(
+                                                              color: Colors.transparent,
+                                                              child: InkWell(
+                                                                borderRadius:
+                                                                    BorderRadius
+                                                                        .circular(
+                                                                            isCompact
+                                                                                ? 30
+                                                                                : 18),
+                                                                onTapDown: isCompact
+                                                                    ? null
+                                                                    : (_) => setState(
+                                                                        () => _isButtonPressed =
+                                                                            true),
+                                                                onTapUp: isCompact
+                                                                    ? null
+                                                                    : (_) => setState(
+                                                                        () => _isButtonPressed =
+                                                                            false),
+                                                                onTapCancel: () {
+                                                                  if (_isButtonPressed) {
+                                                                    setState(() =>
+                                                                        _isButtonPressed =
+                                                                            false);
+                                                                  }
+                                                                },
+                                                                onTap: isCompact
+                                                                    ? null
+                                                                    : _triggerGoogleLogin,
+                                                                child: Center(
+                                                                  child:
+                                                                      AnimatedSwitcher(
+                                                                    duration:
+                                                                        const Duration(
+                                                                            milliseconds:
+                                                                                220),
+                                                                    child: _loginSuccess
+                                                                        ? const Icon(
+                                                                            Icons
+                                                                                .check_rounded,
+                                                                            key: ValueKey(
+                                                                                'done'),
+                                                                            color: Colors
+                                                                                .white,
+                                                                            size: 32,
+                                                                          )
+                                                                        : isLoading
+                                                                            ? const SizedBox(
+                                                                                key: ValueKey(
+                                                                                    'loading'),
+                                                                                width:
+                                                                                    26,
+                                                                                height:
+                                                                                    26,
+                                                                                child:
+                                                                                    CircularProgressIndicator(
+                                                                                  strokeWidth:
+                                                                                      2.8,
+                                                                                  color: AppColors
+                                                                                      .primary,
+                                                                                ),
+                                                                              )
+                                                                            : Padding(
+                                                                                key: const ValueKey(
+                                                                                    'btn'),
+                                                                                padding:
+                                                                                    const EdgeInsets.symmetric(
+                                                                                        horizontal: 14),
+                                                                                child:
+                                                                                    FittedBox(
+                                                                                  fit:
+                                                                                      BoxFit.scaleDown,
+                                                                                  child:
+                                                                                      Row(
+                                                                                    mainAxisAlignment:
+                                                                                        MainAxisAlignment.center,
+                                                                                    children: [
+                                                                                      // Orbital 4-Color Halo around Google 'G'
+                                                                                      SizedBox(
+                                                                                        width: 44,
+                                                                                        height: 44,
+                                                                                        child: Stack(
+                                                                                          alignment: Alignment.center,
+                                                                                          children: [
+                                                                                            CustomPaint(
+                                                                                              size: const Size(44, 44),
+                                                                                              painter: _MedallionOrbitPainter(rotation: -auraAngle * 1.3),
+                                                                                            ),
+                                                                                            Container(
+                                                                                              width: 34,
+                                                                                              height: 34,
+                                                                                              padding: const EdgeInsets.all(7),
+                                                                                              decoration: BoxDecoration(
+                                                                                                color: Colors.white,
+                                                                                                shape: BoxShape.circle,
+                                                                                                border: Border.all(color: AppColors.border),
+                                                                                              ),
+                                                                                              child: const CustomPaint(
+                                                                                                painter: _GoogleLogoPainter(),
+                                                                                              ),
+                                                                                            ),
+                                                                                          ],
+                                                                                        ),
+                                                                                      ),
+                                                                                      const SizedBox(width: 12),
+                                                                                      const Column(
+                                                                                        mainAxisSize: MainAxisSize.min,
+                                                                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                                                                        children: [
+                                                                                          Text(
+                                                                                            'Google se Login Karein',
+                                                                                            style: TextStyle(
+                                                                                              fontSize: 15.5,
+                                                                                              fontWeight: FontWeight.bold,
+                                                                                              color: AppColors.textPrimary,
+                                                                                              letterSpacing: 0.1,
+                                                                                            ),
+                                                                                          ),
+                                                                                          Text(
+                                                                                            '1-Click Secure Access',
+                                                                                            style: TextStyle(
+                                                                                              fontSize: 11,
+                                                                                              color: AppColors.primary,
+                                                                                              fontWeight: FontWeight.w600,
+                                                                                            ),
+                                                                                          ),
+                                                                                        ],
+                                                                                      ),
+                                                                                      const SizedBox(width: 14),
+                                                                                      _TripleWaveChevrons(
+                                                                                        progress: _auraController.value,
+                                                                                      ),
+                                                                                    ],
+                                                                                  ),
+                                                                                ),
+                                                                              ),
+                                                                  ),
+                                                                ),
+                                                              ),
+                                                            ),
+                                                          ],
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ),
+                                                );
+                                              },
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 10),
+                                    const Row(
+                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      children: [
+                                        Icon(Icons.verified_user_rounded,
+                                            size: 14, color: AppColors.success),
+                                        SizedBox(width: 6),
+                                        Flexible(
+                                          child: Text(
+                                            '100% Safe • Data aapke Google account me surakshit rahega',
+                                            textAlign: TextAlign.center,
+                                            style: TextStyle(
+                                              fontSize: 11.5,
+                                              color: AppColors.textSecondary,
+                                              fontWeight: FontWeight.w500,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 8),
+                                  ],
                                 ),
                               ),
                             ),
                           ),
-                          const SizedBox(height: 16),
-                          const Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(Icons.verified_user_rounded,
-                                  size: 14, color: AppColors.success),
-                              SizedBox(width: 6),
-                              Flexible(
-                                child: Text(
-                                  '100% Safe • Data aapke Google account me surakshit rahega',
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                    fontSize: 11.5,
-                                    color: AppColors.textSecondary,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 8),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
                         ),
                       ),
                     );
@@ -380,82 +677,241 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
                 ),
               ),
 
-              // WOW Login Success Celebration Overlay
+              // CLEAN & BRIGHT WHITE Celebration Login Success Popup
               if (_loginSuccess)
                 Positioned.fill(
                   child: AnimatedBuilder(
-                    animation: _successController,
+                    animation: Listenable.merge([_successController, _auraController]),
                     builder: (context, _) {
+                      final bgAlpha =
+                          (0.45 * _successController.value).clamp(0.0, 0.45);
+                      final checkDraw =
+                          ((_successController.value - 0.18) / 0.38).clamp(0.0, 1.0);
+                      final launchFill =
+                          ((_successController.value - 0.25) / 0.72).clamp(0.0, 1.0);
+                      final auraAngle = _auraController.value * 2 * math.pi;
+
                       return Container(
-                        color: const Color(0xFF0F172A)
-                            .withValues(alpha: 0.72 * _successController.value.clamp(0.0, 1.0)),
+                        color: const Color(0xFF0F172A).withValues(alpha: bgAlpha),
                         child: Stack(
                           alignment: Alignment.center,
                           children: [
-                            // Bursting Celebration Sparkles
-                            CustomPaint(
-                              size: const Size(260, 260),
-                              painter: _CelebrationSparklesPainter(
-                                progress: _sparkleProgress.value,
+                            // Full-Screen Vibrant Confetti & Starburst Rays
+                            Positioned.fill(
+                              child: CustomPaint(
+                                painter: _CelebrationSparklesPainter(
+                                  progress: _sparkleProgress.value,
+                                ),
                               ),
                             ),
+
+                            // Crisp White Card with Rotating Emerald-Blue-Gold Gradient Border
                             ScaleTransition(
                               scale: _successScale,
                               child: Container(
-                                margin: const EdgeInsets.symmetric(horizontal: 32),
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 28, vertical: 28),
+                                margin: const EdgeInsets.symmetric(horizontal: 28),
+                                constraints: const BoxConstraints(maxWidth: 360),
+                                padding: const EdgeInsets.all(2.6),
                                 decoration: BoxDecoration(
-                                  color: AppColors.surface,
-                                  borderRadius: BorderRadius.circular(24),
+                                  borderRadius: BorderRadius.circular(28),
+                                  gradient: SweepGradient(
+                                    transform: GradientRotation(auraAngle),
+                                    colors: const [
+                                      Color(0xFF10B981),
+                                      Color(0xFF2563EB),
+                                      Color(0xFFF59E0B),
+                                      Color(0xFF34D399),
+                                      Color(0xFF10B981),
+                                    ],
+                                  ),
                                   boxShadow: [
                                     BoxShadow(
-                                      color: AppColors.success.withValues(alpha: 0.35),
-                                      blurRadius: 28,
-                                      offset: const Offset(0, 12),
+                                      color: AppColors.primary
+                                          .withValues(alpha: 0.20),
+                                      blurRadius: 30,
+                                      offset: const Offset(0, 14),
                                     ),
                                   ],
                                 ),
-                                child: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Container(
-                                      width: 68,
-                                      height: 68,
-                                      decoration: const BoxDecoration(
-                                        shape: BoxShape.circle,
-                                        gradient: LinearGradient(
-                                          colors: [Color(0xFF10B981), Color(0xFF059669)],
-                                          begin: Alignment.topLeft,
-                                          end: Alignment.bottomRight,
+                                child: Container(
+                                  padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(26),
+                                  ),
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      // Orbiting Emerald-Blue Ring + User Google Photo + Self-Drawing Checkmark
+                                      SizedBox(
+                                        width: 98,
+                                        height: 98,
+                                        child: Stack(
+                                          alignment: Alignment.center,
+                                          children: [
+                                            Transform.rotate(
+                                              angle: auraAngle,
+                                              child: Container(
+                                                width: 94,
+                                                height: 94,
+                                                decoration: BoxDecoration(
+                                                  shape: BoxShape.circle,
+                                                  gradient: SweepGradient(
+                                                    colors: [
+                                                      AppColors.success
+                                                          .withValues(alpha: 0.1),
+                                                      AppColors.success,
+                                                      AppColors.primary,
+                                                      AppColors.warning,
+                                                      AppColors.success
+                                                          .withValues(alpha: 0.1),
+                                                    ],
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                            Container(
+                                              width: 82,
+                                              height: 82,
+                                              padding: const EdgeInsets.all(3),
+                                              decoration: const BoxDecoration(
+                                                shape: BoxShape.circle,
+                                                color: Colors.white,
+                                              ),
+                                              child: ClipOval(
+                                                child: (_loggedInPhotoUrl != null &&
+                                                        _loggedInPhotoUrl!
+                                                            .isNotEmpty)
+                                                    ? Image.network(
+                                                        _loggedInPhotoUrl!,
+                                                        fit: BoxFit.cover,
+                                                        errorBuilder: (context, error,
+                                                                stackTrace) =>
+                                                            Image.asset(
+                                                          'assets/images/app_icon.jpg',
+                                                          fit: BoxFit.cover,
+                                                        ),
+                                                      )
+                                                    : Image.asset(
+                                                        'assets/images/app_icon.jpg',
+                                                        fit: BoxFit.cover,
+                                                      ),
+                                              ),
+                                            ),
+                                            Positioned(
+                                              right: 2,
+                                              bottom: 2,
+                                              child: Container(
+                                                width: 30,
+                                                height: 30,
+                                                decoration: BoxDecoration(
+                                                  shape: BoxShape.circle,
+                                                  color: AppColors.success,
+                                                  border: Border.all(
+                                                    color: Colors.white,
+                                                    width: 2.5,
+                                                  ),
+                                                  boxShadow: [
+                                                    BoxShadow(
+                                                      color: AppColors.success
+                                                          .withValues(alpha: 0.4),
+                                                      blurRadius: 8,
+                                                    ),
+                                                  ],
+                                                ),
+                                                child: CustomPaint(
+                                                  painter: _AnimatedCheckPainter(
+                                                    progress: checkDraw,
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                          ],
                                         ),
                                       ),
-                                      child: const Icon(
-                                        Icons.check_rounded,
-                                        color: Colors.white,
-                                        size: 38,
+                                      const SizedBox(height: 16),
+
+                                      // Verified Green Badge
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 12, vertical: 5),
+                                        decoration: BoxDecoration(
+                                          color: AppColors.successBg,
+                                          borderRadius: BorderRadius.circular(20),
+                                          border: Border.all(
+                                            color: AppColors.success
+                                                .withValues(alpha: 0.35),
+                                          ),
+                                        ),
+                                        child: const Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Icon(Icons.verified_rounded,
+                                                size: 14,
+                                                color: AppColors.successText),
+                                            SizedBox(width: 5),
+                                            Text(
+                                              'LOGIN SUCCESSFUL',
+                                              style: TextStyle(
+                                                fontSize: 10.5,
+                                                fontWeight: FontWeight.bold,
+                                                color: AppColors.successText,
+                                                letterSpacing: 0.8,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
                                       ),
-                                    ),
-                                    const SizedBox(height: 16),
-                                    Text(
-                                      'Swagat hai, $_loggedInName! 🎉',
-                                      textAlign: TextAlign.center,
-                                      style: const TextStyle(
-                                        fontSize: 20,
-                                        fontWeight: FontWeight.bold,
-                                        color: AppColors.textPrimary,
+                                      const SizedBox(height: 12),
+
+                                      // High-Contrast Deep Slate Headline
+                                      Text(
+                                        'Swagat hai, $_loggedInName! 🎉',
+                                        textAlign: TextAlign.center,
+                                        style: const TextStyle(
+                                          fontSize: 22,
+                                          fontWeight: FontWeight.bold,
+                                          color: AppColors.textPrimary,
+                                        ),
                                       ),
-                                    ),
-                                    const SizedBox(height: 6),
-                                    const Text(
-                                      'Login safal raha! Aapka Kirayedar Register khul raha hai...',
-                                      textAlign: TextAlign.center,
-                                      style: TextStyle(
-                                        fontSize: 13,
-                                        color: AppColors.textSecondary,
+                                      const SizedBox(height: 6),
+                                      const Text(
+                                        'Aapka RoomP Register taiyar hai',
+                                        textAlign: TextAlign.center,
+                                        style: TextStyle(
+                                          fontSize: 13.5,
+                                          color: AppColors.textSecondary,
+                                          fontWeight: FontWeight.w500,
+                                        ),
                                       ),
-                                    ),
-                                  ],
+                                      const SizedBox(height: 20),
+
+                                      // Smooth Emerald-Blue Launch Bar
+                                      Container(
+                                        height: 5,
+                                        width: double.infinity,
+                                        decoration: BoxDecoration(
+                                          color: AppColors.surfaceMuted,
+                                          borderRadius: BorderRadius.circular(10),
+                                        ),
+                                        alignment: Alignment.centerLeft,
+                                        child: FractionallySizedBox(
+                                          widthFactor: launchFill.clamp(0.06, 1.0),
+                                          child: Container(
+                                            decoration: BoxDecoration(
+                                              borderRadius: BorderRadius.circular(10),
+                                              gradient: const LinearGradient(
+                                                colors: [
+                                                  AppColors.success,
+                                                  AppColors.primary,
+                                                ],
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ),
                             ),
@@ -471,69 +927,368 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
       ),
     );
   }
+}
 
-  Widget _buildSimpleCard({
-    required IconData icon,
-    required Color iconBg,
-    required Color iconColor,
-    required String title,
-    required String subtitle,
-  }) {
+/// 3 animated chevrons rippling sequentially left-to-right on clean soft-blue pill
+class _TripleWaveChevrons extends StatelessWidget {
+  final double progress;
+  const _TripleWaveChevrons({required this.progress});
+
+  @override
+  Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border, width: 1.1),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF0F172A).withValues(alpha: 0.03),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
-          ),
-        ],
+        color: AppColors.primaryLight.withValues(alpha: 0.65),
+        borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: iconBg,
-              borderRadius: BorderRadius.circular(12),
+        mainAxisSize: MainAxisSize.min,
+        children: List.generate(3, (i) {
+          final wave = (math.sin((progress * 2 * math.pi * 2) - i * 0.9) + 1) / 2;
+          return Icon(
+            Icons.chevron_right_rounded,
+            size: 16,
+            color: Color.lerp(
+              AppColors.primary.withValues(alpha: 0.35),
+              AppColors.primaryDark,
+              wave,
             ),
-            child: Icon(icon, color: iconColor, size: 22),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 13.5,
-                    color: AppColors.textPrimary,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  subtitle,
-                  style: const TextStyle(
-                    fontSize: 11.5,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
+          );
+        }),
       ),
     );
   }
 }
 
-/// Crisp vector 4-color Google 'G' logo painter (no image asset required)
+/// Counter-rotating 4-color Google orbital arc around the white medallion
+class _MedallionOrbitPainter extends CustomPainter {
+  final double rotation;
+  const _MedallionOrbitPainter({required this.rotation});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = size.width / 2 - 1.5;
+    final rect = Rect.fromCircle(center: center, radius: radius);
+
+    final colors = [
+      const Color(0xFF4285F4),
+      const Color(0xFFEA4335),
+      const Color(0xFFFBBC05),
+      const Color(0xFF34A853),
+    ];
+
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.9
+      ..strokeCap = StrokeCap.round;
+
+    for (int i = 0; i < 4; i++) {
+      paint.color = colors[i].withValues(alpha: 0.9);
+      canvas.drawArc(
+        rect,
+        rotation + (i * math.pi / 2),
+        math.pi * 0.34,
+        false,
+        paint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _MedallionOrbitPainter oldDelegate) =>
+      oldDelegate.rotation != rotation;
+}
+
+/// Bright & Crisp White/Sky-Blue Animated 3D Room Construction & Management Scene
+class _RoomMotionVideoBox extends StatelessWidget {
+  final AnimationController controller;
+  const _RoomMotionVideoBox({required this.controller});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 224,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(24),
+        gradient: const LinearGradient(
+          colors: [Color(0xFFFFFFFF), Color(0xFFEFF6FF)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        border: Border.all(color: const Color(0xFFBFDBFE), width: 1.5),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.primary.withValues(alpha: 0.10),
+            blurRadius: 22,
+            offset: const Offset(0, 10),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(23),
+        child: AnimatedBuilder(
+          animation: controller,
+          builder: (context, _) {
+            return CustomPaint(
+              painter: _RoomManagementVideoPainter(t: controller.value),
+              size: Size.infinite,
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+/// Draws a bright, crisp 6-second continuous 3D isometric lodge/room scene on light canvas
+class _RoomManagementVideoPainter extends CustomPainter {
+  final double t;
+  const _RoomManagementVideoPainter({required this.t});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+
+    // 1. Soft Sky-Blue Blueprint Grid
+    final gridPaint = Paint()
+      ..color = const Color(0xFF3B82F6).withValues(alpha: 0.08)
+      ..strokeWidth = 0.8;
+    const step = 24.0;
+    for (double x = 0; x < w; x += step) {
+      canvas.drawLine(Offset(x, 0), Offset(x, h), gridPaint);
+    }
+    for (double y = 0; y < h; y += step) {
+      canvas.drawLine(Offset(0, y), Offset(w, y), gridPaint);
+    }
+
+    // 2. Ground Baseline
+    final groundY = h * 0.80;
+    final groundProgress = (t / 0.16).clamp(0.0, 1.0);
+    canvas.drawLine(
+      Offset(w * 0.14, groundY),
+      Offset(w * 0.14 + (w * 0.72 * groundProgress), groundY),
+      Paint()
+        ..color = const Color(0xFF93C5FD)
+        ..strokeWidth = 2.2
+        ..strokeCap = StrokeCap.round,
+    );
+
+    // 3. 3D Isometric Building Rising (0.05 -> 0.40)
+    final buildProg = ((t - 0.05) / 0.34).clamp(0.0, 1.0);
+    final bLeft = w * 0.25;
+    final bRight = w * 0.67;
+    final sideRight = w * 0.77;
+    final bWidth = bRight - bLeft;
+    final fullH = h * 0.44;
+    final bHeight = fullH * Curves.easeOutCubic.transform(buildProg);
+    final bTop = groundY - bHeight;
+
+    if (buildProg > 0) {
+      // Front face (Crisp Royal Blue)
+      final frontRect = RRect.fromRectAndCorners(
+        Rect.fromLTRB(bLeft, bTop, bRight, groundY),
+        topLeft: const Radius.circular(6),
+      );
+      canvas.drawRRect(frontRect, Paint()..color = const Color(0xFF2563EB));
+      canvas.drawRRect(
+        frontRect,
+        Paint()
+          ..color = const Color(0xFF1D4ED8)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.8,
+      );
+
+      // 3D Isometric Right Side Wall (Deep Royal Navy)
+      final sidePath = Path()
+        ..moveTo(bRight, bTop)
+        ..lineTo(sideRight, bTop + 12)
+        ..lineTo(sideRight, groundY)
+        ..lineTo(bRight, groundY)
+        ..close();
+      canvas.drawPath(sidePath, Paint()..color = const Color(0xFF1E3A8A));
+    }
+
+    // 3D Roof Rising (0.25 -> 0.45)
+    final roofProg = ((t - 0.25) / 0.20).clamp(0.0, 1.0);
+    if (roofProg > 0) {
+      final roofEase = Curves.easeOutBack.transform(roofProg).clamp(0.0, 1.15);
+      final apexY = bTop - (h * 0.16 * roofEase);
+      final apexX = (bLeft + bRight) / 2;
+
+      final frontRoof = Path()
+        ..moveTo(bLeft - 12, bTop + 2)
+        ..lineTo(apexX, apexY)
+        ..lineTo(bRight + 8, bTop + 2)
+        ..close();
+      canvas.drawPath(frontRoof, Paint()..color = const Color(0xFF3B82F6));
+      canvas.drawPath(
+        frontRoof,
+        Paint()
+          ..color = const Color(0xFFF59E0B)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.6
+          ..strokeJoin = StrokeJoin.round,
+      );
+
+      final sideRoof = Path()
+        ..moveTo(apexX, apexY)
+        ..lineTo(sideRight + 8, bTop + 12)
+        ..lineTo(bRight + 8, bTop + 2)
+        ..close();
+      canvas.drawPath(sideRoof, Paint()..color = const Color(0xFF1D4ED8));
+    }
+
+    // 4. 6 Room Windows Lighting Up Room-by-Room (0.36 -> 0.72)
+    const cols = 3;
+    const rows = 2;
+    final winW = bWidth * 0.19;
+    final winH = fullH * 0.24;
+    for (int r = 0; r < rows; r++) {
+      for (int c = 0; c < cols; c++) {
+        final idx = r * cols + c;
+        final start = 0.36 + idx * 0.055;
+        final winProg = ((t - start) / 0.10).clamp(0.0, 1.0);
+        if (winProg <= 0) continue;
+
+        final wx = bLeft + bWidth * (0.12 + c * 0.28);
+        final wy = (groundY - fullH) + fullH * (0.16 + r * 0.42);
+        final rect = RRect.fromRectAndRadius(
+          Rect.fromLTWH(wx, wy, winW, winH),
+          const Radius.circular(4),
+        );
+
+        final isManaged = ((t - (start + 0.18)) / 0.10).clamp(0.0, 1.0) > 0.5;
+        final fillColor = isManaged
+            ? const Color(0xFFFBBF24).withValues(alpha: winProg)
+            : Colors.white.withValues(alpha: 0.85 * winProg);
+
+        canvas.drawRRect(rect, Paint()..color = fillColor);
+      }
+    }
+
+    // 5. Floating Management Badges (Key, Check, Schedule Clock)
+    final bob1 = math.sin(t * 2 * math.pi) * 5;
+    final bob2 = math.cos(t * 2 * math.pi) * 5;
+
+    final badge1Pop = ((t - 0.45) / 0.15).clamp(0.0, 1.0);
+    if (badge1Pop > 0) {
+      _drawFloatingBadge(
+        canvas,
+        center: Offset(w * 0.14, h * 0.38 + bob1),
+        radius: 19 * Curves.easeOutBack.transform(badge1Pop).clamp(0.0, 1.2),
+        bgColor: const Color(0xFFF59E0B),
+        iconType: 'key',
+      );
+    }
+
+    final badge2Pop = ((t - 0.58) / 0.15).clamp(0.0, 1.0);
+    if (badge2Pop > 0) {
+      _drawFloatingBadge(
+        canvas,
+        center: Offset(w * 0.87, h * 0.34 + bob2),
+        radius: 19 * Curves.easeOutBack.transform(badge2Pop).clamp(0.0, 1.2),
+        bgColor: const Color(0xFF10B981),
+        iconType: 'check',
+      );
+    }
+
+    final badge3Pop = ((t - 0.70) / 0.15).clamp(0.0, 1.0);
+    if (badge3Pop > 0) {
+      _drawFloatingBadge(
+        canvas,
+        center: Offset(w * 0.87, h * 0.68 - bob1),
+        radius: 17 * Curves.easeOutBack.transform(badge3Pop).clamp(0.0, 1.2),
+        bgColor: const Color(0xFF2563EB),
+        iconType: 'clock',
+      );
+    }
+
+    // 6. Golden Swoosh Under Building
+    final swooshProg = ((t - 0.68) / 0.25).clamp(0.0, 1.0);
+    if (swooshProg > 0) {
+      final swooshPath = Path()
+        ..moveTo(w * 0.15, groundY + 11)
+        ..quadraticBezierTo(w * 0.50, groundY + 26, w * 0.85, groundY + 8);
+      final swooshPaint = Paint()
+        ..color = const Color(0xFFF59E0B)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3.2
+        ..strokeCap = StrokeCap.round;
+      for (final m in swooshPath.computeMetrics()) {
+        canvas.drawPath(m.extractPath(0, m.length * swooshProg), swooshPaint);
+      }
+    }
+  }
+
+  void _drawFloatingBadge(
+    Canvas canvas, {
+    required Offset center,
+    required double radius,
+    required Color bgColor,
+    required String iconType,
+  }) {
+    if (radius <= 0) return;
+
+    canvas.drawCircle(
+      center,
+      radius + 5,
+      Paint()..color = bgColor.withValues(alpha: 0.18),
+    );
+    canvas.drawCircle(center, radius, Paint()..color = bgColor);
+
+    final iconPaint = Paint()
+      ..color = Colors.white
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.4
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+
+    if (iconType == 'check') {
+      final p = Path()
+        ..moveTo(center.dx - radius * 0.36, center.dy)
+        ..lineTo(center.dx - radius * 0.08, center.dy + radius * 0.28)
+        ..lineTo(center.dx + radius * 0.40, center.dy - radius * 0.28);
+      canvas.drawPath(p, iconPaint);
+    } else if (iconType == 'key') {
+      canvas.drawCircle(
+        Offset(center.dx - radius * 0.18, center.dy),
+        radius * 0.22,
+        iconPaint,
+      );
+      canvas.drawLine(
+        Offset(center.dx + radius * 0.04, center.dy),
+        Offset(center.dx + radius * 0.42, center.dy),
+        iconPaint,
+      );
+      canvas.drawLine(
+        Offset(center.dx + radius * 0.30, center.dy),
+        Offset(center.dx + radius * 0.30, center.dy + radius * 0.18),
+        iconPaint,
+      );
+    } else {
+      canvas.drawCircle(center, radius * 0.42, iconPaint);
+      canvas.drawLine(
+        center,
+        Offset(center.dx, center.dy - radius * 0.24),
+        iconPaint,
+      );
+      canvas.drawLine(
+        center,
+        Offset(center.dx + radius * 0.22, center.dy + radius * 0.08),
+        iconPaint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _RoomManagementVideoPainter oldDelegate) =>
+      oldDelegate.t != t;
+}
+
+/// Crisp vector 4-color Google 'G' logo painter
 class _GoogleLogoPainter extends CustomPainter {
   const _GoogleLogoPainter();
 
@@ -554,23 +1309,18 @@ class _GoogleLogoPainter extends CustomPainter {
       ..strokeWidth = strokeWidth
       ..strokeCap = StrokeCap.butt;
 
-    // Red top arc
     paint.color = const Color(0xFFEA4335);
     canvas.drawArc(rect, -math.pi * 0.8, math.pi * 0.58, false, paint);
 
-    // Yellow left arc
     paint.color = const Color(0xFFFBBC05);
     canvas.drawArc(rect, math.pi * 0.78, math.pi * 0.44, false, paint);
 
-    // Green bottom arc
     paint.color = const Color(0xFF34A853);
     canvas.drawArc(rect, math.pi * 0.16, math.pi * 0.64, false, paint);
 
-    // Blue right arc
     paint.color = const Color(0xFF4285F4);
     canvas.drawArc(rect, -0.05, math.pi * 0.26, false, paint);
 
-    // Blue horizontal bar
     final Paint barPaint = Paint()
       ..color = const Color(0xFF4285F4)
       ..style = PaintingStyle.fill;
@@ -584,7 +1334,39 @@ class _GoogleLogoPainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
-/// Subtle burst of confetti/sparkles around the login success card
+/// Draws a smooth stroke-by-stroke checkmark inside the avatar badge
+class _AnimatedCheckPainter extends CustomPainter {
+  final double progress;
+  const _AnimatedCheckPainter({required this.progress});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (progress <= 0) return;
+    final w = size.width;
+    final h = size.height;
+    final path = Path()
+      ..moveTo(w * 0.26, h * 0.52)
+      ..lineTo(w * 0.44, h * 0.69)
+      ..lineTo(w * 0.75, h * 0.34);
+
+    final paint = Paint()
+      ..color = Colors.white
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.6
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+
+    for (final m in path.computeMetrics()) {
+      canvas.drawPath(m.extractPath(0, m.length * progress), paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _AnimatedCheckPainter oldDelegate) =>
+      oldDelegate.progress != progress;
+}
+
+/// Multi-wave confetti ribbons & circles behind the popup
 class _CelebrationSparklesPainter extends CustomPainter {
   final double progress;
   const _CelebrationSparklesPainter({required this.progress});
@@ -595,28 +1377,45 @@ class _CelebrationSparklesPainter extends CustomPainter {
     final center = Offset(size.width / 2, size.height / 2);
     final colors = [
       const Color(0xFF10B981),
-      const Color(0xFF3B82F6),
+      const Color(0xFF2563EB),
       const Color(0xFFF59E0B),
       const Color(0xFFEC4899),
       const Color(0xFF8B5CF6),
     ];
 
-    const particleCount = 16;
-    final maxRadius = size.width * 0.48;
     final opacity = (1.0 - progress).clamp(0.0, 1.0);
+    const particleCount = 32;
+    final maxDist = math.min(size.width, size.height) * 0.56;
 
     for (int i = 0; i < particleCount; i++) {
-      final angle = (i * 2 * math.pi) / particleCount;
-      final radius = 40 + (maxRadius - 40) * progress;
-      final dx = center.dx + math.cos(angle) * radius;
-      final dy = center.dy + math.sin(angle) * radius;
+      final angle = (i * 2 * math.pi) / particleCount + (i % 3) * 0.14;
+      final speedScale = 0.65 + (i % 4) * 0.16;
+      final dist = 48 + (maxDist * speedScale) * progress;
+      final gravityDrop = 42 * progress * progress;
+
+      final dx = center.dx + math.cos(angle) * dist;
+      final dy = center.dy + math.sin(angle) * dist + gravityDrop;
 
       final paint = Paint()
         ..color = colors[i % colors.length].withValues(alpha: opacity)
         ..style = PaintingStyle.fill;
 
-      final dotSize = (i.isEven ? 6.0 : 4.0) * (1.0 - progress * 0.4);
-      canvas.drawCircle(Offset(dx, dy), dotSize, paint);
+      if (i % 2 == 0) {
+        canvas.save();
+        canvas.translate(dx, dy);
+        canvas.rotate(progress * 6.0 + i);
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            const Rect.fromLTWH(-4.5, -2.5, 9, 5),
+            const Radius.circular(1.5),
+          ),
+          paint,
+        );
+        canvas.restore();
+      } else {
+        final dotSize = (3.5 + (i % 3) * 1.2) * (1.0 - progress * 0.35);
+        canvas.drawCircle(Offset(dx, dy), dotSize, paint);
+      }
     }
   }
 

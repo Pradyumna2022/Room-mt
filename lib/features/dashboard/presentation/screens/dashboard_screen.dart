@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:rentmt/core/constants/app_colors.dart';
 import 'package:rentmt/core/services/connectivity_service.dart';
@@ -11,12 +13,14 @@ import 'package:rentmt/features/access/presentation/bloc/access_state.dart';
 import 'package:rentmt/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:rentmt/features/auth/presentation/bloc/auth_event.dart';
 import 'package:rentmt/features/auth/presentation/screens/login_screen.dart';
+import 'package:rentmt/features/auth/presentation/widgets/emotional_logout_dialog.dart';
 import 'package:rentmt/features/billing/presentation/widgets/collect_rent_dialog.dart';
 import 'package:rentmt/features/tenants/data/models/tenant_model.dart';
 import 'package:rentmt/features/tenants/presentation/bloc/tenant_bloc.dart';
 import 'package:rentmt/features/tenants/presentation/bloc/tenant_event.dart';
 import 'package:rentmt/features/tenants/presentation/bloc/tenant_state.dart';
 import 'package:rentmt/features/tenants/presentation/screens/add_edit_tenant_screen.dart';
+import 'package:rentmt/features/tenants/presentation/widgets/delete_tenant_dialog.dart';
 
 class MainNavigationScreen extends StatefulWidget {
   const MainNavigationScreen({super.key});
@@ -89,43 +93,71 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
         ? user.displayName!
         : 'Pradyumn';
 
+    final firstName = ownerName.trim().split(' ').first;
+
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
+        toolbarHeight: 74,
         titleSpacing: 16,
-        leadingWidth: 54,
-        elevation: 2,
-        shadowColor: Colors.black.withValues(alpha: 0.15),
-        flexibleSpace: Container(
-          decoration: const BoxDecoration(
-            gradient: AppColors.appBarGradient,
-          ),
+        leadingWidth: 68,
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.transparent,
+        systemOverlayStyle: SystemUiOverlayStyle.dark,
+        elevation: 3,
+        shadowColor: const Color(0xFF0F172A).withValues(alpha: 0.08),
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(bottom: Radius.circular(24)),
+          side: BorderSide(color: AppColors.border, width: 0.9),
         ),
         leading: Padding(
           padding: const EdgeInsets.only(left: 16.0),
           child: Center(
-            child: Container(
-              padding: const EdgeInsets.all(1.5),
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(color: Colors.white.withValues(alpha: 0.5), width: 1.5),
-              ),
-              child: CircleAvatar(
-                radius: 17,
-                backgroundColor: Colors.white.withValues(alpha: 0.2),
-                backgroundImage:
-                    user?.photoURL != null ? NetworkImage(user!.photoURL!) : null,
-                child: user?.photoURL == null
-                    ? Text(
-                        ownerName.isNotEmpty ? ownerName[0].toUpperCase() : 'P',
-                        style: const TextStyle(
-                          fontWeight: FontWeight.bold,
-                          color: Colors.white,
-                          fontSize: 14,
-                        ),
-                      )
-                    : null,
-              ),
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(2.2),
+                  decoration: const BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: LinearGradient(
+                      colors: [AppColors.primary, Color(0xFF38BDF8)],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                  ),
+                  child: CircleAvatar(
+                    radius: 20,
+                    backgroundColor: AppColors.primaryLight,
+                    backgroundImage:
+                        user?.photoURL != null ? NetworkImage(user!.photoURL!) : null,
+                    child: user?.photoURL == null
+                        ? Text(
+                            firstName.isNotEmpty ? firstName[0].toUpperCase() : 'P',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                              color: AppColors.primary,
+                              fontSize: 16,
+                            ),
+                          )
+                        : null,
+                  ),
+                ),
+                // Live Online / Offline status indicator dot
+                Positioned(
+                  right: 0,
+                  bottom: 0,
+                  child: Container(
+                    width: 13,
+                    height: 13,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: _isOnline ? AppColors.success : AppColors.warning,
+                      border: Border.all(color: Colors.white, width: 2.2),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ),
@@ -134,45 +166,94 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              'Hi, $ownerName 👋',
+              'Hi, $firstName 👋',
               style: const TextStyle(
-                fontWeight: FontWeight.bold,
-                fontSize: 16.5,
-                color: Colors.white,
-                letterSpacing: 0.1,
+                fontWeight: FontWeight.w800,
+                fontSize: 18,
+                color: AppColors.textPrimary,
+                letterSpacing: -0.2,
               ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
-            const Text(
-              'Lodge & Kirayedar Manager',
-              style: TextStyle(
-                fontSize: 11.5,
-                color: Colors.white70,
-                fontWeight: FontWeight.w400,
-              ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+            const SizedBox(height: 3),
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                  decoration: BoxDecoration(
+                    gradient: AppColors.appBarGradient,
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: const Text(
+                    'RoomP',
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                      letterSpacing: 0.3,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                const Flexible(
+                  child: Text(
+                    'Kirayedar Register',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      color: AppColors.textSecondary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
             ),
           ],
         ),
         actions: [
-          IconButton(
-            tooltip: 'Logout',
-            icon: const Icon(Icons.logout_rounded, size: 21, color: Colors.white),
-            onPressed: () => _confirmLogout(context),
+          Padding(
+            padding: const EdgeInsets.only(right: 14.0),
+            child: Center(
+              child: InkWell(
+                borderRadius: BorderRadius.circular(12),
+                onTap: () => _confirmLogout(context),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: AppColors.dangerBg,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: AppColors.danger.withValues(alpha: 0.22),
+                    ),
+                  ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.logout_rounded,
+                        size: 17,
+                        color: AppColors.dangerText,
+                      ),
+                      SizedBox(width: 4),
+                      Text(
+                        'Logout',
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.dangerText,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        backgroundColor: AppColors.primary,
-        foregroundColor: Colors.white,
-        elevation: 4,
-        icon: const Icon(Icons.person_add_alt_1_rounded, size: 20),
-        label: const Text(
-          'Naya Kirayedar',
-          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-        ),
+      floatingActionButton: _CushionedAddTenantFab(
         onPressed: () {
           Navigator.push(
             context,
@@ -266,16 +347,46 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
         return Container(
           width: double.infinity,
           margin: const EdgeInsets.only(bottom: 12),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           decoration: BoxDecoration(
-            color: AppColors.primaryLight,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: AppColors.primary.withValues(alpha: 0.25)),
+            gradient: const LinearGradient(
+              colors: [Colors.white, Color(0xFFF2F6FF)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: Colors.white.withValues(alpha: 0.95),
+              width: 1.5,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.white.withValues(alpha: 0.95),
+                blurRadius: 8,
+                offset: const Offset(-3, -3),
+              ),
+              BoxShadow(
+                color: AppColors.primary.withValues(alpha: 0.14),
+                blurRadius: 14,
+                offset: const Offset(4, 6),
+              ),
+            ],
           ),
           child: Row(
             children: [
-              const Icon(Icons.timer_outlined, color: AppColors.primary, size: 18),
-              const SizedBox(width: 8),
+              _RecessedCushionTray(
+                borderRadius: 12,
+                padding: const EdgeInsets.all(7),
+                shadowDepth: 6,
+                tintColor: AppColors.primaryLight.withValues(alpha: 0.8),
+                innerShadowColor: AppColors.primary.withValues(alpha: 0.25),
+                child: const Icon(
+                  Icons.timer_outlined,
+                  color: AppColors.primary,
+                  size: 17,
+                ),
+              ),
+              const SizedBox(width: 10),
               Expanded(
                 child: Text(
                   'Demo Trial Active: $daysLeft ${daysLeft == 1 ? "din" : "din"} baki hain',
@@ -286,14 +397,21 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                   ),
                 ),
               ),
-              Text(
-                access.deviceId.length > 8
-                    ? 'ID: ${access.deviceId.substring(0, 8)}'
-                    : 'ID: ${access.deviceId}',
-                style: const TextStyle(
-                  fontSize: 10.5,
-                  color: AppColors.textSecondary,
-                  fontWeight: FontWeight.w600,
+              _RecessedCushionTray(
+                borderRadius: 10,
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                shadowDepth: 5,
+                tintColor: const Color(0xFFEDF2FA),
+                innerShadowColor: const Color(0xFFC5D1E4),
+                child: Text(
+                  access.deviceId.length > 8
+                      ? 'ID: ${access.deviceId.substring(0, 8)}'
+                      : 'ID: ${access.deviceId}',
+                  style: const TextStyle(
+                    fontSize: 10.5,
+                    color: AppColors.textSecondary,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
             ],
@@ -306,24 +424,61 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   Widget _buildOfflineBanner() {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppColors.warningBg,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.warning.withValues(alpha: 0.4)),
+        gradient: const LinearGradient(
+          colors: [Colors.white, Color(0xFFFFFAEE)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: Colors.white.withValues(alpha: 0.95),
+          width: 1.5,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.white.withValues(alpha: 0.95),
+            blurRadius: 8,
+            offset: const Offset(-3, -3),
+          ),
+          BoxShadow(
+            color: const Color(0xFFD9B878).withValues(alpha: 0.30),
+            blurRadius: 14,
+            offset: const Offset(4, 6),
+          ),
+        ],
       ),
-      child: const Row(
+      child: Row(
         children: [
-          Icon(Icons.cloud_off_rounded, color: AppColors.warningText, size: 20),
-          SizedBox(width: 10),
+          _RecessedCushionTray(
+            borderRadius: 12,
+            padding: const EdgeInsets.all(8),
+            shadowDepth: 6,
+            tintColor: AppColors.warningBg,
+            innerShadowColor: AppColors.warning.withValues(alpha: 0.32),
+            child: const Icon(
+              Icons.cloud_off_rounded,
+              color: AppColors.warningText,
+              size: 19,
+            ),
+          ),
+          const SizedBox(width: 10),
           Expanded(
-            child: Text(
-              'Offline Mode: Data local storage me save ho raha hai. Internet aate hi automatic sync ho jayega.',
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: AppColors.warningText,
-                height: 1.3,
+            child: _RecessedCushionTray(
+              borderRadius: 13,
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              shadowDepth: 6,
+              tintColor: const Color(0xFFFEF5DF),
+              innerShadowColor: const Color(0xFFE2C383),
+              child: const Text(
+                'Offline Mode: Data local storage me save ho raha hai. Internet aate hi automatic sync ho jayega.',
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.warningText,
+                  height: 1.3,
+                ),
               ),
             ),
           ),
@@ -335,24 +490,37 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   Widget _buildSearchBar() {
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(14),
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppColors.border, width: 1.2),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF0F172A).withValues(alpha: 0.03),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
+            color: const Color(0xFF0F172A).withValues(alpha: 0.04),
+            blurRadius: 12,
+            offset: const Offset(0, 3),
           ),
         ],
       ),
       child: TextField(
         controller: _searchController,
-        style: const TextStyle(fontSize: 14, color: AppColors.textPrimary),
+        style: const TextStyle(
+          fontSize: 14,
+          color: AppColors.textPrimary,
+          fontWeight: FontWeight.w500,
+        ),
         decoration: InputDecoration(
-          hintText: 'Naam, phone ya room number se search karein...',
+          hintText: 'Naam, phone ya room number khojein...',
           hintStyle: const TextStyle(fontSize: 13, color: AppColors.textMuted),
-          prefixIcon: const Icon(Icons.search_rounded, size: 21, color: AppColors.primary),
+          prefixIcon: Padding(
+            padding: const EdgeInsets.all(8.0),
+            child: Container(
+              decoration: BoxDecoration(
+                color: AppColors.primaryLight,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: const Icon(Icons.search_rounded, size: 19, color: AppColors.primary),
+            ),
+          ),
           suffixIcon: _searchQuery.isNotEmpty
               ? IconButton(
                   icon: const Icon(Icons.cancel_rounded, size: 19, color: AppColors.textSecondary),
@@ -360,7 +528,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                   onPressed: _clearSearch,
                 )
               : null,
-          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
           border: InputBorder.none,
         ),
         onChanged: (val) {
@@ -601,74 +769,130 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     VoidCallback? onTap,
   }) {
     return InkWell(
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(22),
       onTap: onTap,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.all(13),
+        duration: const Duration(milliseconds: 220),
+        padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(16),
+          gradient: LinearGradient(
+            colors: [
+              Colors.white,
+              isHighlighted
+                  ? iconBg.withValues(alpha: 0.45)
+                  : const Color(0xFFF5F8FD),
+            ],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+          borderRadius: BorderRadius.circular(22),
           border: Border.all(
-            color: isHighlighted ? iconColor.withValues(alpha: 0.55) : AppColors.border,
-            width: isHighlighted ? 1.5 : 1.1,
+            color: isHighlighted
+                ? iconColor.withValues(alpha: 0.50)
+                : Colors.white.withValues(alpha: 0.95),
+            width: 1.6,
           ),
           boxShadow: [
             BoxShadow(
-              color: const Color(0xFF0F172A).withValues(alpha: 0.04),
+              color: Colors.white.withValues(alpha: 0.96),
               blurRadius: 10,
-              offset: const Offset(0, 3),
+              offset: const Offset(-4, -4),
+            ),
+            BoxShadow(
+              color: (isHighlighted ? iconColor : const Color(0xFFC2CEE0))
+                  .withValues(alpha: isHighlighted ? 0.26 : 0.65),
+              blurRadius: 16,
+              offset: const Offset(5, 7),
             ),
           ],
         ),
-        child: Row(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              padding: const EdgeInsets.all(9),
-              decoration: BoxDecoration(
-                color: iconBg,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Icon(icon, color: iconColor, size: 20),
+            Row(
+              children: [
+                _RecessedCushionTray(
+                  borderRadius: 13,
+                  padding: const EdgeInsets.all(8),
+                  shadowDepth: 7,
+                  tintColor: iconBg.withValues(alpha: 0.78),
+                  innerShadowColor: iconColor.withValues(alpha: 0.26),
+                  child: Icon(icon, color: iconColor, size: 19),
+                ),
+                const SizedBox(width: 9),
+                Expanded(
+                  child: Text(
+                    title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      height: 1.15,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                ),
+                if (isHighlighted)
+                  Container(
+                    width: 7,
+                    height: 7,
+                    margin: const EdgeInsets.only(left: 4),
+                    decoration: BoxDecoration(
+                      color: iconColor,
+                      shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(
+                          color: iconColor.withValues(alpha: 0.45),
+                          blurRadius: 6,
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
             ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      value,
-                      style: TextStyle(
-                        fontSize: 16.5,
-                        fontWeight: FontWeight.bold,
-                        color: valueColor ?? AppColors.textPrimary,
+            const SizedBox(height: 10),
+            _RecessedCushionTray(
+              borderRadius: 14,
+              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
+              shadowDepth: 8,
+              tintColor: isHighlighted
+                  ? iconBg.withValues(alpha: 0.48)
+                  : const Color(0xFFEDF2F9),
+              innerShadowColor: isHighlighted
+                  ? iconColor.withValues(alpha: 0.25)
+                  : const Color(0xFFC4D0E2),
+              child: SizedBox(
+                width: double.infinity,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        value,
+                        style: TextStyle(
+                          fontSize: 19,
+                          fontWeight: FontWeight.w900,
+                          color: valueColor ?? AppColors.textPrimary,
+                          letterSpacing: -0.3,
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 1),
-                  Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.textSecondary,
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textSecondary,
+                      ),
                     ),
-                  ),
-                  Text(
-                    subtitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 10,
-                      color: AppColors.textMuted,
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ],
@@ -688,13 +912,37 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
 
         if (totalAlerts == 0) return const SizedBox.shrink();
 
+        final alertItems = <Widget>[
+          ...overdue.take(3).map((t) => _buildAlertTile(t, isOverdue: true)),
+          ...dueSoon.take(3).map((t) => _buildAlertTile(t, isOverdue: false)),
+        ];
+
         return Container(
           margin: const EdgeInsets.only(bottom: 14),
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: AppColors.warningBg,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: AppColors.warning.withValues(alpha: 0.35)),
+            gradient: const LinearGradient(
+              colors: [Colors.white, Color(0xFFFFFAEE)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(
+              color: Colors.white.withValues(alpha: 0.95),
+              width: 1.6,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.white.withValues(alpha: 0.96),
+                blurRadius: 10,
+                offset: const Offset(-4, -4),
+              ),
+              BoxShadow(
+                color: const Color(0xFFD9B878).withValues(alpha: 0.34),
+                blurRadius: 16,
+                offset: const Offset(5, 7),
+              ),
+            ],
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -702,39 +950,99 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Row(
-                    children: [
-                      const Icon(Icons.alarm_rounded, color: AppColors.warningText, size: 19),
-                      const SizedBox(width: 8),
-                      Text(
-                        'Rent Khatam Hone Wale Alerts ($totalAlerts)',
-                        style: const TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 13,
-                          color: AppColors.warningText,
+                  Expanded(
+                    child: Row(
+                      children: [
+                        _RecessedCushionTray(
+                          borderRadius: 11,
+                          padding: const EdgeInsets.all(7),
+                          shadowDepth: 6,
+                          tintColor: AppColors.warningBg,
+                          innerShadowColor:
+                              AppColors.warning.withValues(alpha: 0.32),
+                          child: const Icon(
+                            Icons.alarm_rounded,
+                            color: AppColors.warningText,
+                            size: 17,
+                          ),
                         ),
-                      ),
-                    ],
+                        const SizedBox(width: 9),
+                        Flexible(
+                          child: Text(
+                            'Rent Khatam Hone Wale Alerts ($totalAlerts)',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w800,
+                              fontSize: 13,
+                              color: AppColors.warningText,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
+                  const SizedBox(width: 8),
                   GestureDetector(
                     onTap: () => setState(() {
                       _selectedFilter = 'Due 30d';
                       _currentPage = 1;
                     }),
-                    child: const Text(
-                      'Sab Dekhein',
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.primary,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: AppColors.primary.withValues(alpha: 0.2),
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: AppColors.primary.withValues(alpha: 0.12),
+                            blurRadius: 6,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                      child: const Text(
+                        'Sab Dekhein',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.primary,
+                        ),
                       ),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 10),
-              ...overdue.take(3).map((t) => _buildAlertTile(t, isOverdue: true)),
-              ...dueSoon.take(3).map((t) => _buildAlertTile(t, isOverdue: false)),
+              const SizedBox(height: 11),
+              _RecessedCushionTray(
+                borderRadius: 15,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
+                shadowDepth: 8,
+                tintColor: const Color(0xFFFEF5DF),
+                innerShadowColor: const Color(0xFFE2C383),
+                child: Column(
+                  children: [
+                    for (int i = 0; i < alertItems.length; i++) ...[
+                      alertItems[i],
+                      if (i != alertItems.length - 1)
+                        Divider(
+                          height: 12,
+                          thickness: 1,
+                          color: AppColors.warning.withValues(alpha: 0.18),
+                        ),
+                    ],
+                  ],
+                ),
+              ),
             ],
           ),
         );
@@ -745,11 +1053,9 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   Widget _buildAlertTile(TenantModel kirayedar, {required bool isOverdue}) {
     final days = BillingCycleHelper.getDaysRemaining(kirayedar.nextDueDate);
     final due = _getEffectiveDue(kirayedar);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 6.0),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -796,7 +1102,6 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
             ),
           ),
         ],
-      ),
     );
   }
 
@@ -1028,71 +1333,99 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     Color cycleBg;
     Color cycleTextColor;
     String cycleLabel;
+    IconData cycleIcon;
     switch (expiryStatus) {
       case CycleExpiryStatus.expired:
         cycleBg = AppColors.dangerBg;
         cycleTextColor = AppColors.dangerText;
         cycleLabel = '${daysRemaining.abs()}d Overdue';
+        cycleIcon = Icons.warning_amber_rounded;
         break;
       case CycleExpiryStatus.endingSoon:
         cycleBg = AppColors.warningBg;
         cycleTextColor = AppColors.warningText;
         cycleLabel = daysRemaining == 0 ? 'Aaj Khatam' : '$daysRemaining din baki';
+        cycleIcon = Icons.alarm_rounded;
         break;
       case CycleExpiryStatus.active:
         cycleBg = AppColors.primaryLight;
         cycleTextColor = AppColors.primary;
         cycleLabel = '$daysRemaining din baki';
+        cycleIcon = Icons.schedule_rounded;
         break;
     }
 
+    final Color accentColor = expiryStatus == CycleExpiryStatus.expired
+        ? AppColors.danger
+        : (isFullPaid ? AppColors.success : AppColors.primary);
+
     return Container(
-      margin: const EdgeInsets.only(bottom: 12),
+      margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(18),
+        // Cushioned Pillowy ("Gaddedar") Gradient
+        gradient: const LinearGradient(
+          colors: [Color(0xFFFFFFFF), Color(0xFFF3F6FC)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(24),
         border: Border.all(
           color: expiryStatus == CycleExpiryStatus.expired
               ? AppColors.danger.withValues(alpha: 0.45)
-              : AppColors.border,
-          width: expiryStatus == CycleExpiryStatus.expired ? 1.4 : 1.1,
+              : Colors.white.withValues(alpha: 0.92),
+          width: 1.5,
         ),
         boxShadow: [
+          // Top-left bright pillow highlight
           BoxShadow(
-            color: const Color(0xFF0F172A).withValues(alpha: 0.05),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
+            color: Colors.white.withValues(alpha: 0.95),
+            blurRadius: 10,
+            offset: const Offset(-4, -4),
+          ),
+          // Bottom-right soft cushioned elevation depth
+          BoxShadow(
+            color: const Color(0xFFC8D3E6).withValues(alpha: 0.72),
+            blurRadius: 15,
+            offset: const Offset(6, 7),
           ),
         ],
       ),
       child: Padding(
-        padding: const EdgeInsets.all(14.0),
+        padding: const EdgeInsets.all(15.0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // 1. Top Row: Avatar + Name + Tappable Room Tag + 30-Day Cycle Status Pill
+            // 1. Header Row: Cushioned Avatar + Name + Room Pill + Status Pill
             Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 Container(
-                  width: 42,
-                  height: 42,
+                  width: 46,
+                  height: 46,
                   decoration: BoxDecoration(
-                    shape: BoxShape.circle,
+                    borderRadius: BorderRadius.circular(15),
                     gradient: LinearGradient(
                       colors: isFullPaid
-                          ? [const Color(0xFF10B981), const Color(0xFF047857)]
-                          : [const Color(0xFF2563EB), const Color(0xFF1D4ED8)],
+                          ? [const Color(0xFF34D399), const Color(0xFF059669)]
+                          : [const Color(0xFF3B82F6), const Color(0xFF1D4ED8)],
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                     ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: accentColor.withValues(alpha: 0.28),
+                        blurRadius: 10,
+                        offset: const Offset(2, 4),
+                      ),
+                    ],
                   ),
                   alignment: Alignment.center,
                   child: Text(
                     kirayedar.name.isNotEmpty ? kirayedar.name[0].toUpperCase() : '?',
                     style: const TextStyle(
-                      fontWeight: FontWeight.bold,
+                      fontWeight: FontWeight.w800,
                       color: Colors.white,
-                      fontSize: 16.5,
+                      fontSize: 18,
                     ),
                   ),
                 ),
@@ -1107,24 +1440,26 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                             child: Text(
                               kirayedar.name,
                               style: const TextStyle(
-                                fontSize: 15.5,
-                                fontWeight: FontWeight.bold,
+                                fontSize: 16,
+                                fontWeight: FontWeight.w800,
                                 color: AppColors.textPrimary,
+                                letterSpacing: -0.2,
                               ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
                           if (kirayedar.roomNumber.isNotEmpty) ...[
-                            const SizedBox(width: 7),
+                            const SizedBox(width: 8),
                             InkWell(
-                              borderRadius: BorderRadius.circular(6),
+                              borderRadius: BorderRadius.circular(8),
                               onTap: () => _applyRoomSearch(kirayedar.roomNumber),
                               child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 8, vertical: 3),
                                 decoration: BoxDecoration(
                                   color: AppColors.roomTagBg,
-                                  borderRadius: BorderRadius.circular(6),
+                                  borderRadius: BorderRadius.circular(8),
                                   border: Border.all(color: AppColors.roomTagBorder),
                                 ),
                                 child: Row(
@@ -1132,14 +1467,14 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                                   children: [
                                     const Icon(
                                       Icons.meeting_room_rounded,
-                                      size: 11,
+                                      size: 11.5,
                                       color: AppColors.roomTagText,
                                     ),
                                     const SizedBox(width: 3),
                                     Text(
                                       kirayedar.roomNumber,
                                       style: const TextStyle(
-                                        fontSize: 10.5,
+                                        fontSize: 11,
                                         fontWeight: FontWeight.bold,
                                         color: AppColors.roomTagText,
                                       ),
@@ -1151,55 +1486,115 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                           ],
                         ],
                       ),
-                      const SizedBox(height: 2),
+                      const SizedBox(height: 3),
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.phone_outlined,
+                            size: 12.5,
+                            color: kirayedar.phone.isNotEmpty
+                                ? AppColors.textSecondary
+                                : AppColors.textMuted,
+                          ),
+                          const SizedBox(width: 4),
+                          Flexible(
+                            child: Text(
+                              kirayedar.phone.isNotEmpty
+                                  ? kirayedar.phone
+                                  : 'Mobile nahi diya',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w500,
+                                color: kirayedar.phone.isNotEmpty
+                                    ? AppColors.textSecondary
+                                    : AppColors.textMuted,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          if (kirayedar.meterReading.isNotEmpty) ...[
+                            const SizedBox(width: 8),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 7,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.warningBg,
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(
+                                  color: AppColors.warning.withValues(alpha: 0.3),
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(
+                                    Icons.electric_bolt_rounded,
+                                    size: 11,
+                                    color: AppColors.warningText,
+                                  ),
+                                  const SizedBox(width: 2),
+                                  Text(
+                                    '${kirayedar.meterReading} Unit',
+                                    style: const TextStyle(
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.bold,
+                                      color: AppColors.warningText,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: cycleBg,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: cycleTextColor.withValues(alpha: 0.2),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(cycleIcon, size: 12, color: cycleTextColor),
+                      const SizedBox(width: 4),
                       Text(
-                        kirayedar.phone.isNotEmpty
-                            ? 'Ph: ${kirayedar.phone}'
-                            : 'Mobile number nahi diya',
+                        cycleLabel,
                         style: TextStyle(
-                          fontSize: 12,
-                          color: kirayedar.phone.isNotEmpty
-                              ? AppColors.textSecondary
-                              : AppColors.textMuted,
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                          color: cycleTextColor,
                         ),
                       ),
                     ],
                   ),
                 ),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: cycleBg,
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Text(
-                    cycleLabel,
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.bold,
-                      color: cycleTextColor,
-                    ),
-                  ),
-                ),
               ],
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 14),
 
-            // 2. Payment Progress Highlight Banner ("2300 me se abhi 500 hi jama hai")
-            Container(
-              padding: const EdgeInsets.all(11),
-              decoration: BoxDecoration(
-                color: isFullPaid ? AppColors.successBg : const Color(0xFFFFF8F6),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: isFullPaid
-                      ? AppColors.success.withValues(alpha: 0.3)
-                      : AppColors.warning.withValues(alpha: 0.35),
-                ),
-              ),
+            // 2. Unified "Daba Hua" (Recessed Sunken Cushion) Panel: Payment + Progress + Dates
+            _RecessedCushionTray(
+              tintColor: isFullPaid
+                  ? const Color(0xFFEAF7F0)
+                  : const Color(0xFFE9EFF8),
+              innerShadowColor: isFullPaid
+                  ? const Color(0xFFC0DFCF)
+                  : const Color(0xFFC6D2E6),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  // Payment Summary Row
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
@@ -1211,20 +1606,30 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                                   : '₹${fullRent.toStringAsFixed(0)} me se ₹${paid.toStringAsFixed(0)} jama hai')
                               : 'Abhi Tak Jama: ₹${paid.toStringAsFixed(0)}',
                           style: TextStyle(
-                            fontSize: 13,
+                            fontSize: 13.5,
                             fontWeight: FontWeight.bold,
-                            color: isFullPaid ? AppColors.successText : AppColors.textPrimary,
+                            color: isFullPaid
+                                ? AppColors.successText
+                                : AppColors.textPrimary,
                           ),
                         ),
                       ),
                       const SizedBox(width: 8),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        padding:
+                            const EdgeInsets.symmetric(horizontal: 9, vertical: 3.5),
                         decoration: BoxDecoration(
                           color: isFullPaid
-                              ? AppColors.success.withValues(alpha: 0.18)
+                              ? Colors.white.withValues(alpha: 0.85)
                               : AppColors.dangerBg,
                           borderRadius: BorderRadius.circular(10),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.04),
+                              blurRadius: 4,
+                              offset: const Offset(0, 1),
+                            ),
+                          ],
                         ),
                         child: Text(
                           isFullPaid
@@ -1233,108 +1638,176 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.bold,
-                            color: isFullPaid ? AppColors.successText : AppColors.dangerText,
+                            color: isFullPaid
+                                ? AppColors.successText
+                                : AppColors.dangerText,
                           ),
                         ),
                       ),
                     ],
                   ),
+
+                  // Recessed Progress Track
                   if (fullRent > 0) ...[
-                    const SizedBox(height: 8),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(6),
-                      child: LinearProgressIndicator(
-                        value: progress,
-                        minHeight: 6,
-                        backgroundColor: Colors.black.withValues(alpha: 0.08),
-                        valueColor: AlwaysStoppedAnimation<Color>(
-                          isFullPaid
-                              ? AppColors.success
-                              : (paid > 0 ? AppColors.primary : AppColors.danger),
+                    const SizedBox(height: 9),
+                    Container(
+                      height: 8,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.7),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(
+                          color: const Color(0xFFCBD5E1).withValues(alpha: 0.6),
+                          width: 0.6,
+                        ),
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(8),
+                        child: LinearProgressIndicator(
+                          value: progress,
+                          minHeight: 8,
+                          backgroundColor: Colors.transparent,
+                          valueColor: AlwaysStoppedAnimation<Color>(
+                            isFullPaid
+                                ? AppColors.success
+                                : (paid > 0 ? AppColors.primary : AppColors.danger),
+                          ),
                         ),
                       ),
                     ),
                   ],
-                ],
-              ),
-            ),
-            const SizedBox(height: 10),
 
-            // 3. Dates Row: Check-in, 30-Day Rent Khatam Date, Last Paid Date
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              decoration: BoxDecoration(
-                color: AppColors.surfaceElevated,
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: AppColors.border),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  _buildInfoColumn(
-                    'Check-in',
-                    BillingCycleHelper.formatDate(kirayedar.checkInDate),
+                  const SizedBox(height: 11),
+                  Divider(
+                    height: 1,
+                    thickness: 1,
+                    color: const Color(0xFFCBD5E1).withValues(alpha: 0.55),
                   ),
-                  _buildInfoColumn(
-                    'Agla Rent Date',
-                    BillingCycleHelper.formatDate(kirayedar.nextDueDate),
-                    isAlert: expiryStatus == CycleExpiryStatus.expired ||
-                        expiryStatus == CycleExpiryStatus.endingSoon,
-                  ),
-                  _buildInfoColumn(
-                    'Last Paid',
-                    kirayedar.lastPaidDate != null
-                        ? BillingCycleHelper.formatDate(kirayedar.lastPaidDate!)
-                        : 'Abhi Nahi',
-                    isSecondary: kirayedar.lastPaidDate != null,
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 12),
+                  const SizedBox(height: 10),
 
-            // 4. Bottom Actions: [+ Paise Jodein], [Edit], [Delete]
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                ElevatedButton.icon(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.success,
-                    foregroundColor: Colors.white,
-                    elevation: 1,
-                    shadowColor: AppColors.success.withValues(alpha: 0.3),
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
+                  // Dates Strip inside same recessed cushion
+                  IntrinsicHeight(
+                    child: Row(
+                      children: [
+                        _buildInfoColumn(
+                          'Room Aaya',
+                          BillingCycleHelper.formatDate(kirayedar.checkInDate),
+                        ),
+                        VerticalDivider(
+                          width: 14,
+                          thickness: 1,
+                          color: const Color(0xFFCBD5E1).withValues(alpha: 0.6),
+                        ),
+                        _buildInfoColumn(
+                          'Agla Rent Date',
+                          BillingCycleHelper.formatDate(kirayedar.nextDueDate),
+                          isAlert: expiryStatus == CycleExpiryStatus.expired ||
+                              expiryStatus == CycleExpiryStatus.endingSoon,
+                        ),
+                        VerticalDivider(
+                          width: 14,
+                          thickness: 1,
+                          color: const Color(0xFFCBD5E1).withValues(alpha: 0.6),
+                        ),
+                        _buildInfoColumn(
+                          'Last Paid',
+                          kirayedar.lastPaidDate != null
+                              ? BillingCycleHelper.formatDate(kirayedar.lastPaidDate!)
+                              : 'Abhi Nahi',
+                          isSecondary: kirayedar.lastPaidDate != null,
+                        ),
+                      ],
                     ),
                   ),
-                  icon: const Icon(Icons.add_circle_outline_rounded, size: 16),
-                  label: Text(
-                    due > 0 ? '+ Paise Jodein' : '+ Naya Mahina',
-                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+
+            // 3. Tactile Cushioned Action Row: [+ Paise Jodein (only if due)], [Edit], [Delete]
+            Row(
+              mainAxisAlignment: due > 0
+                  ? MainAxisAlignment.spaceBetween
+                  : MainAxisAlignment.end,
+              children: [
+                if (due > 0)
+                  Container(
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: [Color(0xFF10B981), Color(0xFF059669)],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                      borderRadius: BorderRadius.circular(13),
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppColors.success.withValues(alpha: 0.34),
+                          blurRadius: 10,
+                          offset: const Offset(2, 4),
+                        ),
+                      ],
+                    ),
+                    child: ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.transparent,
+                        shadowColor: Colors.transparent,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 15,
+                          vertical: 10,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(13),
+                        ),
+                      ),
+                      icon: const Icon(
+                        Icons.add_circle_outline_rounded,
+                        size: 17,
+                      ),
+                      label: const Text(
+                        '+ Paise Jodein',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 12.5,
+                        ),
+                      ),
+                      onPressed: () {
+                        showDialog(
+                          context: context,
+                          builder: (_) => CollectRentDialog(tenant: kirayedar),
+                        );
+                      },
+                    ),
                   ),
-                  onPressed: () {
-                    showDialog(
-                      context: context,
-                      builder: (_) => CollectRentDialog(tenant: kirayedar),
-                    );
-                  },
-                ),
 
                 Row(
                   children: [
-                    // Edit button
+                    // Cushioned Edit button
                     Container(
-                      margin: const EdgeInsets.only(right: 8),
+                      margin: const EdgeInsets.only(right: 9),
                       decoration: BoxDecoration(
-                        color: AppColors.surfaceMuted.withValues(alpha: 0.5),
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: AppColors.border),
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFFFFFFFF), Color(0xFFEAF1FC)],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: AppColors.primary.withValues(alpha: 0.22),
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: const Color(0xFFCBD5E1).withValues(alpha: 0.55),
+                            blurRadius: 6,
+                            offset: const Offset(2, 3),
+                          ),
+                        ],
                       ),
                       child: IconButton(
-                        icon: const Icon(Icons.edit_outlined, size: 17, color: AppColors.textPrimary),
+                        icon: const Icon(Icons.edit_outlined,
+                            size: 18, color: AppColors.primaryDark),
                         tooltip: 'Kirayedar Edit Karein',
-                        constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+                        constraints:
+                            const BoxConstraints(minWidth: 40, minHeight: 40),
                         padding: EdgeInsets.zero,
                         onPressed: () {
                           Navigator.push(
@@ -1347,18 +1820,32 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                       ),
                     ),
 
-                    // Delete button
+                    // Cushioned Delete button
                     Container(
                       decoration: BoxDecoration(
-                        color: AppColors.dangerBg,
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: AppColors.danger.withValues(alpha: 0.25)),
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFFFFFFFF), Color(0xFFFEE2E2)],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: AppColors.danger.withValues(alpha: 0.25),
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: const Color(0xFFCBD5E1).withValues(alpha: 0.55),
+                            blurRadius: 6,
+                            offset: const Offset(2, 3),
+                          ),
+                        ],
                       ),
                       child: IconButton(
                         icon: const Icon(Icons.delete_outline_rounded,
-                            size: 17, color: AppColors.dangerText),
+                            size: 18, color: AppColors.dangerText),
                         tooltip: 'Kirayedar Delete Karein',
-                        constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+                        constraints:
+                            const BoxConstraints(minWidth: 40, minHeight: 40),
                         padding: EdgeInsets.zero,
                         onPressed: () => _confirmDeleteKirayedar(context, kirayedar),
                       ),
@@ -1413,99 +1900,627 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
 
   void _confirmDeleteKirayedar(BuildContext context, TenantModel kirayedar) {
     final due = _getEffectiveDue(kirayedar);
-    showGeneralDialog(
+    DeleteTenantDialog.show(
       context: context,
-      barrierDismissible: true,
-      barrierLabel: 'Delete Kirayedar',
-      transitionDuration: const Duration(milliseconds: 220),
-      pageBuilder: (ctx, anim1, anim2) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-        title: const Row(
-          children: [
-            Icon(Icons.delete_outline_rounded, color: AppColors.danger, size: 22),
-            SizedBox(width: 8),
-            Text('Kirayedar Delete Karein?',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16.5)),
-          ],
-        ),
-        content: Text(
-          'Kya aap "${kirayedar.name}" ko list se permanently hatana chahte hain?\n\nJama: ₹${kirayedar.paidAmount.toStringAsFixed(0)} | Baki: ₹${due.toStringAsFixed(0)}',
-          style: const TextStyle(fontSize: 13.5, color: AppColors.textSecondary),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel', style: TextStyle(color: AppColors.textSecondary)),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.danger,
-              foregroundColor: Colors.white,
-              elevation: 0,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      tenant: kirayedar,
+      effectiveDue: due,
+      onConfirmDelete: () {
+        context.read<TenantBloc>().add(
+              DeleteTenantEvent(tenantId: kirayedar.id, roomId: kirayedar.roomId),
+            );
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('${kirayedar.name} delete ho gaye'),
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
             ),
-            onPressed: () {
-              context.read<TenantBloc>().add(
-                    DeleteTenantEvent(tenantId: kirayedar.id, roomId: kirayedar.roomId),
-                  );
-              Navigator.pop(ctx);
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text('${kirayedar.name} delete ho gaye'),
-                  behavior: SnackBarBehavior.floating,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                  backgroundColor: AppColors.danger,
-                ),
-              );
-            },
-            child: const Text('Delete', style: TextStyle(fontWeight: FontWeight.bold)),
+            backgroundColor: AppColors.danger,
           ),
-        ],
-      ),
-      transitionBuilder: (ctx, anim1, anim2, child) {
-        return Transform.scale(
-          scale: Curves.easeOutBack.transform(anim1.value),
-          child: Opacity(opacity: anim1.value, child: child),
         );
       },
     );
   }
 
   void _confirmLogout(BuildContext context) {
-    showDialog(
+    showGeneralDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text('Logout?', style: TextStyle(fontWeight: FontWeight.bold)),
-        content: const Text(
-          'Kya aap apne account se logout karna chahte hain?',
-          style: TextStyle(fontSize: 13.5, color: AppColors.textSecondary),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel', style: TextStyle(color: AppColors.textSecondary)),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.danger,
-              foregroundColor: Colors.white,
-              elevation: 0,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-            ),
-            onPressed: () {
-              Navigator.pop(ctx);
-              context.read<AuthBloc>().add(SignOutRequested());
-              Navigator.pushAndRemoveUntil(
-                context,
-                MaterialPageRoute(builder: (_) => const LoginScreen()),
-                (route) => false,
-              );
-            },
-            child: const Text('Logout', style: TextStyle(fontWeight: FontWeight.bold)),
-          ),
-        ],
+      barrierDismissible: true,
+      barrierLabel: 'Logout Dialog',
+      barrierColor: const Color(0xFF0F172A).withValues(alpha: 0.42),
+      transitionDuration: const Duration(milliseconds: 260),
+      pageBuilder: (ctx, anim1, anim2) => EmotionalLogoutDialog(
+        onConfirmLogout: () {
+          context.read<AuthBloc>().add(SignOutRequested());
+          Navigator.pushAndRemoveUntil(
+            context,
+            MaterialPageRoute(builder: (_) => const LoginScreen()),
+            (route) => false,
+          );
+        },
+      ),
+      transitionBuilder: (ctx, anim1, anim2, child) {
+        return FadeTransition(opacity: anim1, child: child);
+      },
+    );
+  }
+}
+
+/// Recessed ("Daba Hua") Cushioned Inner Panel with realistic top-left inner shadow
+/// and bottom-right bright highlight bevel.
+class _RecessedCushionTray extends StatelessWidget {
+  final Color tintColor;
+  final Color innerShadowColor;
+  final double borderRadius;
+  final EdgeInsetsGeometry padding;
+  final double shadowDepth;
+  final Widget child;
+
+  const _RecessedCushionTray({
+    required this.tintColor,
+    required this.innerShadowColor,
+    this.borderRadius = 16,
+    this.padding = const EdgeInsets.all(13),
+    this.shadowDepth = 10,
+    required this.child,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(
+      painter: _RecessedCushionPainter(
+        tintColor: tintColor,
+        innerShadowColor: innerShadowColor,
+        borderRadius: borderRadius,
+        shadowDepth: shadowDepth,
+      ),
+      child: Padding(
+        padding: padding,
+        child: child,
       ),
     );
   }
+}
+
+class _RecessedCushionPainter extends CustomPainter {
+  final Color tintColor;
+  final Color innerShadowColor;
+  final double borderRadius;
+  final double shadowDepth;
+
+  const _RecessedCushionPainter({
+    required this.tintColor,
+    required this.innerShadowColor,
+    this.borderRadius = 16,
+    this.shadowDepth = 10,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    final rrect = RRect.fromRectAndRadius(rect, Radius.circular(borderRadius));
+
+    canvas.save();
+    canvas.clipRRect(rrect);
+
+    // 1. Soft recessed base fill
+    canvas.drawRRect(rrect, Paint()..color = tintColor);
+
+    // 2. Top inner shadow gradient (creates soft silky sunken depth)
+    canvas.drawRect(
+      Rect.fromLTWH(0, 0, size.width, shadowDepth),
+      Paint()
+        ..shader = LinearGradient(
+          colors: [
+            innerShadowColor.withValues(alpha: 0.44),
+            innerShadowColor.withValues(alpha: 0.0),
+          ],
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+        ).createShader(Rect.fromLTWH(0, 0, size.width, shadowDepth)),
+    );
+
+    // 3. Left inner shadow gradient
+    canvas.drawRect(
+      Rect.fromLTWH(0, 0, shadowDepth, size.height),
+      Paint()
+        ..shader = LinearGradient(
+          colors: [
+            innerShadowColor.withValues(alpha: 0.38),
+            innerShadowColor.withValues(alpha: 0.0),
+          ],
+          begin: Alignment.centerLeft,
+          end: Alignment.centerRight,
+        ).createShader(Rect.fromLTWH(0, 0, shadowDepth, size.height)),
+    );
+
+    // 4. Bottom-right inner white light bevel
+    canvas.drawRRect(
+      rrect.shift(const Offset(-1, -1)),
+      Paint()
+        ..color = Colors.white.withValues(alpha: 0.92)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.6,
+    );
+
+    // 5. Crisp top-left recessed rim
+    canvas.drawRRect(
+      rrect.shift(const Offset(1, 1)),
+      Paint()
+        ..color = innerShadowColor.withValues(alpha: 0.36)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2,
+    );
+
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _RecessedCushionPainter oldDelegate) =>
+      oldDelegate.tintColor != tintColor ||
+      oldDelegate.innerShadowColor != innerShadowColor ||
+      oldDelegate.borderRadius != borderRadius ||
+      oldDelegate.shadowDepth != shadowDepth;
+}
+
+/// Hyper-Liquid Morphing 3D Glass Capsule FAB with surface-tension corner wobble,
+/// sloshing multi-layer ocean waves, swirling viscous blobs, bubbles, and jelly bounce.
+class _CushionedAddTenantFab extends StatefulWidget {
+  final VoidCallback onPressed;
+
+  const _CushionedAddTenantFab({required this.onPressed});
+
+  @override
+  State<_CushionedAddTenantFab> createState() => _CushionedAddTenantFabState();
+}
+
+class _CushionedAddTenantFabState extends State<_CushionedAddTenantFab>
+    with TickerProviderStateMixin {
+  late final AnimationController _liquidController;
+  late final AnimationController _rippleController;
+  late final AnimationController _jellyController;
+  bool _isPressed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _liquidController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 3400),
+    )..repeat();
+    _rippleController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 560),
+    );
+    _jellyController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 620),
+    );
+  }
+
+  @override
+  void dispose() {
+    _liquidController.dispose();
+    _rippleController.dispose();
+    _jellyController.dispose();
+    super.dispose();
+  }
+
+  void _handleTapDown(TapDownDetails _) {
+    HapticFeedback.lightImpact();
+    setState(() => _isPressed = true);
+    _rippleController.forward(from: 0);
+  }
+
+  void _handleTapUp(TapUpDetails _) {
+    setState(() => _isPressed = false);
+    _jellyController.forward(from: 0);
+    widget.onPressed();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTapDown: _handleTapDown,
+      onTapUp: _handleTapUp,
+      onTapCancel: () {
+        setState(() => _isPressed = false);
+        _jellyController.forward(from: 0);
+      },
+      child: AnimatedScale(
+        scale: _isPressed ? 0.92 : 1.0,
+        duration: const Duration(milliseconds: 130),
+        curve: Curves.easeOutCubic,
+        child: AnimatedBuilder(
+          animation: Listenable.merge([
+            _liquidController,
+            _rippleController,
+            _jellyController,
+          ]),
+          builder: (context, _) {
+            final t = _liquidController.value;
+            final angle = t * 2 * math.pi;
+            final pulse = 0.5 + 0.5 * math.sin(angle);
+            final bobY = math.sin(angle) * 2.1;
+
+            // Organic surface-tension corner morphing (keeps capsule silky & fluid)
+            final w1 = math.sin(angle) * 4.5;
+            final w2 = math.cos(angle) * 4.5;
+            final outerRadius = BorderRadius.only(
+              topLeft: Radius.circular(27 + w1),
+              topRight: Radius.circular(27 - w2),
+              bottomRight: Radius.circular(27 + w1),
+              bottomLeft: Radius.circular(27 - w2),
+            );
+            final innerRadius = BorderRadius.only(
+              topLeft: Radius.circular(24.5 + w1),
+              topRight: Radius.circular(24.5 - w2),
+              bottomRight: Radius.circular(24.5 + w1),
+              bottomLeft: Radius.circular(24.5 - w2),
+            );
+
+            // Elastic liquid jelly wobble after release
+            final jt = _jellyController.isAnimating ? _jellyController.value : 0.0;
+            final jellyWave = jt > 0
+                ? math.sin(jt * 3 * math.pi) * (1.0 - jt) * 0.08
+                : 0.0;
+
+            return Transform.scale(
+              scaleX: 1.0 + jellyWave,
+              scaleY: 1.0 - jellyWave * 0.85,
+              child: Container(
+                padding: const EdgeInsets.all(2.4),
+                decoration: BoxDecoration(
+                  borderRadius: outerRadius,
+                  gradient: SweepGradient(
+                    transform: GradientRotation(angle * 0.5),
+                    colors: const [
+                      Color(0xFFFFFFFF),
+                      Color(0xFF7DD3FC),
+                      Color(0xFF3B82F6),
+                      Color(0xFFFFFFFF),
+                      Color(0xFFA5B4FC),
+                      Color(0xFFFFFFFF),
+                    ],
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.white.withValues(alpha: 0.94),
+                      blurRadius: 10,
+                      offset: const Offset(-2, -3),
+                    ),
+                    BoxShadow(
+                      color: const Color(0xFF0EA5E9).withValues(
+                        alpha: _isPressed ? 0.28 : (0.34 + pulse * 0.12),
+                      ),
+                      blurRadius: _isPressed ? 12 : (22 + pulse * 7),
+                      offset: Offset(0, _isPressed ? 4 : 10),
+                    ),
+                    BoxShadow(
+                      color: const Color(0xFF2563EB).withValues(alpha: 0.24),
+                      blurRadius: 14,
+                      offset: const Offset(3, 6),
+                    ),
+                  ],
+                ),
+                child: ClipRRect(
+                  borderRadius: innerRadius,
+                  child: CustomPaint(
+                    painter: _LiquidWaveFabPainter(
+                      progress: t,
+                      rippleProgress: _rippleController.isAnimating
+                          ? _rippleController.value
+                          : 0.0,
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(7, 7, 15, 7),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          // Squishing pearl liquid droplet icon bobbing on the waves
+                          Transform.translate(
+                            offset: Offset(0, bobY),
+                            child: Transform.scale(
+                              scaleX: 1.0 + math.sin(angle * 2) * 0.04,
+                              scaleY: 1.0 - math.sin(angle * 2) * 0.04,
+                              child: Container(
+                                width: 37,
+                                height: 37,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  gradient: const LinearGradient(
+                                    colors: [Colors.white, Color(0xFFE0F2FE)],
+                                    begin: Alignment.topLeft,
+                                    end: Alignment.bottomRight,
+                                  ),
+                                  border: Border.all(
+                                    color: Colors.white.withValues(alpha: 0.96),
+                                    width: 1.6,
+                                  ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: const Color(0xFF0369A1)
+                                          .withValues(alpha: 0.30),
+                                      blurRadius: 8,
+                                      offset: const Offset(0, 3),
+                                    ),
+                                  ],
+                                ),
+                                child: const Icon(
+                                  Icons.person_add_alt_1_rounded,
+                                  color: AppColors.primary,
+                                  size: 18.5,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          const Text(
+                            'Naya Kirayedar',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 14.5,
+                              letterSpacing: 0.1,
+                              shadows: [
+                                Shadow(
+                                  color: Color(0x660F172A),
+                                  blurRadius: 4,
+                                  offset: Offset(0, 1),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Container(
+                            width: 24,
+                            height: 24,
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.26),
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: Colors.white.withValues(alpha: 0.65),
+                                width: 1.2,
+                              ),
+                            ),
+                            child: const Icon(
+                              Icons.add_rounded,
+                              color: Colors.white,
+                              size: 15,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class _LiquidWaveFabPainter extends CustomPainter {
+  final double progress;
+  final double rippleProgress;
+
+  const _LiquidWaveFabPainter({
+    required this.progress,
+    required this.rippleProgress,
+  });
+
+  static const _bubbles = [
+    (xFactor: 0.22, radius: 3.4, phase: 0.04),
+    (xFactor: 0.36, radius: 2.3, phase: 0.31),
+    (xFactor: 0.51, radius: 3.8, phase: 0.58),
+    (xFactor: 0.66, radius: 2.5, phase: 0.17),
+    (xFactor: 0.79, radius: 3.1, phase: 0.77),
+    (xFactor: 0.90, radius: 2.2, phase: 0.44),
+  ];
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    final angle = progress * 2 * math.pi;
+
+    // 1. Translucent crystal-ice top pocket so rolling wave crests pop cleanly
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..shader = const LinearGradient(
+          colors: [
+            Color(0xFFE0F2FE),
+            Color(0xFFBAE6FD),
+            Color(0xFF38BDF8),
+          ],
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+        ).createShader(rect),
+    );
+
+    // 2. Back high-sloshing turquoise-indigo wave
+    final backWave = Path()..moveTo(0, size.height);
+    for (double x = 0; x <= size.width; x += 2) {
+      final y = size.height * 0.16 +
+          math.sin((x / size.width) * 2.6 * math.pi + angle) * 5.2 +
+          math.cos((x / size.width) * 1.4 * math.pi - angle * 2) * 2.4;
+      backWave.lineTo(x, y);
+    }
+    backWave
+      ..lineTo(size.width, size.height)
+      ..close();
+
+    canvas.drawPath(
+      backWave,
+      Paint()
+        ..shader = LinearGradient(
+          colors: [
+            const Color(0xFF38BDF8).withValues(alpha: 0.85),
+            const Color(0xFF4F46E5).withValues(alpha: 0.88),
+          ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ).createShader(rect),
+    );
+
+    // 3. Swirling luminous viscous fluid blobs drifting inside the liquid
+    final blob1X = size.width * (0.50 + 0.34 * math.sin(angle));
+    final blob1Y = size.height * (0.58 + 0.14 * math.cos(angle * 2));
+    canvas.drawCircle(
+      Offset(blob1X, blob1Y),
+      size.height * 0.56,
+      Paint()
+        ..shader = RadialGradient(
+          colors: [
+            const Color(0xFF22D3EE).withValues(alpha: 0.68),
+            const Color(0xFF22D3EE).withValues(alpha: 0.0),
+          ],
+        ).createShader(
+          Rect.fromCircle(
+            center: Offset(blob1X, blob1Y),
+            radius: size.height * 0.56,
+          ),
+        ),
+    );
+
+    final blob2X = size.width * (0.50 - 0.32 * math.cos(angle));
+    final blob2Y = size.height * (0.62 - 0.12 * math.sin(angle * 2));
+    canvas.drawCircle(
+      Offset(blob2X, blob2Y),
+      size.height * 0.52,
+      Paint()
+        ..shader = RadialGradient(
+          colors: [
+            const Color(0xFF818CF8).withValues(alpha: 0.65),
+            const Color(0xFF818CF8).withValues(alpha: 0.0),
+          ],
+        ).createShader(
+          Rect.fromCircle(
+            center: Offset(blob2X, blob2Y),
+            radius: size.height * 0.52,
+          ),
+        ),
+    );
+
+    // 4. Front rolling royal-cobalt wave + bright glowing white-cyan meniscus line
+    final frontWave = Path()..moveTo(0, size.height);
+    final crestLine = Path();
+    for (double x = 0; x <= size.width; x += 2) {
+      final y = size.height * 0.25 +
+          math.sin((x / size.width) * 3.0 * math.pi - angle * 2) * 4.6 +
+          math.cos((x / size.width) * 1.5 * math.pi + angle) * 2.4;
+      frontWave.lineTo(x, y);
+      if (x == 0) {
+        crestLine.moveTo(x, y);
+      } else {
+        crestLine.lineTo(x, y);
+      }
+    }
+    frontWave
+      ..lineTo(size.width, size.height)
+      ..close();
+
+    canvas.drawPath(
+      frontWave,
+      Paint()
+        ..shader = LinearGradient(
+          colors: [
+            const Color(0xFF2563EB).withValues(alpha: 0.86),
+            const Color(0xFF1D4ED8).withValues(alpha: 0.90),
+            const Color(0xFF0284C7).withValues(alpha: 0.88),
+          ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ).createShader(rect),
+    );
+
+    canvas.drawPath(
+      crestLine,
+      Paint()
+        ..color = Colors.white.withValues(alpha: 0.72)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.6,
+    );
+
+    // 5. Rising translucent pearl micro-bubbles (rim + soft inner shine)
+    for (final b in _bubbles) {
+      final t = (b.phase + progress) % 1.0;
+      final y = size.height * (0.95 - t * 0.80);
+      final wobbleX = math.sin(t * 2 * math.pi + b.phase * 10) * 4.0;
+      final x = size.width * b.xFactor + wobbleX;
+      final fade = math.sin(t * math.pi).clamp(0.0, 1.0);
+      canvas.drawCircle(
+        Offset(x, y),
+        b.radius,
+        Paint()..color = Colors.white.withValues(alpha: 0.32 * fade),
+      );
+      canvas.drawCircle(
+        Offset(x, y),
+        b.radius,
+        Paint()
+          ..color = Colors.white.withValues(alpha: 0.65 * fade)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 0.9,
+      );
+    }
+
+    // 6. Double tap splash ripple waves
+    if (rippleProgress > 0.0 && rippleProgress < 1.0) {
+      final fade = (1.0 - rippleProgress).clamp(0.0, 1.0);
+      final r1 = size.width * 0.95 * rippleProgress;
+      final r2 = size.width * 0.65 * rippleProgress;
+      canvas.drawCircle(
+        Offset(size.width * 0.38, size.height * 0.5),
+        r1,
+        Paint()
+          ..color = Colors.white.withValues(alpha: 0.42 * fade)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 3.2 * fade,
+      );
+      canvas.drawCircle(
+        Offset(size.width * 0.38, size.height * 0.5),
+        r2,
+        Paint()
+          ..color = const Color(0xFF7DD3FC).withValues(alpha: 0.45 * fade)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.0 * fade,
+      );
+    }
+
+    // 7. Curved 3D glass capsule top reflection + bottom aqua caustic rim
+    canvas.drawRect(
+      Rect.fromLTWH(0, 0, size.width, size.height * 0.36),
+      Paint()
+        ..shader = LinearGradient(
+          colors: [
+            Colors.white.withValues(alpha: 0.52),
+            Colors.white.withValues(alpha: 0.0),
+          ],
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+        ).createShader(Rect.fromLTWH(0, 0, size.width, size.height * 0.36)),
+    );
+    canvas.drawRect(
+      Rect.fromLTWH(0, size.height * 0.78, size.width, size.height * 0.22),
+      Paint()
+        ..shader = LinearGradient(
+          colors: [
+            const Color(0xFF67E8F9).withValues(alpha: 0.0),
+            const Color(0xFF67E8F9).withValues(alpha: 0.28),
+          ],
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+        ).createShader(
+          Rect.fromLTWH(0, size.height * 0.78, size.width, size.height * 0.22),
+        ),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _LiquidWaveFabPainter oldDelegate) =>
+      oldDelegate.progress != progress ||
+      oldDelegate.rippleProgress != rippleProgress;
 }
