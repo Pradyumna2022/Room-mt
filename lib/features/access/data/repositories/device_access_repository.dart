@@ -105,9 +105,7 @@ class DeviceAccessRepository {
       await user.getIdToken(true).timeout(const Duration(seconds: 4));
       return false;
     } on FirebaseAuthException catch (e) {
-      if (e.code == 'user-disabled' ||
-          e.code == 'user-not-found' ||
-          e.code == 'invalid-user-token') {
+      if (e.code == 'user-disabled' || e.code == 'user-not-found') {
         return true;
       }
       return false;

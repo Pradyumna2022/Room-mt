@@ -7,6 +7,8 @@ import 'package:rentmt/core/constants/app_colors.dart';
 import 'package:rentmt/core/localization/bloc/language_bloc.dart';
 import 'package:rentmt/core/theme/app_theme_palette.dart';
 import 'package:rentmt/core/utils/billing_cycle_helper.dart';
+import 'package:rentmt/features/business/data/models/business_type.dart';
+import 'package:rentmt/features/business/presentation/bloc/business_bloc.dart';
 import 'package:rentmt/features/tenants/data/models/tenant_model.dart';
 import 'package:rentmt/features/tenants/presentation/bloc/tenant_bloc.dart';
 import 'package:rentmt/features/tenants/presentation/bloc/tenant_event.dart';
@@ -27,10 +29,41 @@ class _AddEditTenantScreenState extends State<AddEditTenantScreen> {
   late final TextEditingController _meterController;
   late final TextEditingController _fullRentController;
   late final TextEditingController _paidAmountController;
+  late final TextEditingController _slotHoursController;
+  late final TextEditingController _slotTimingController;
 
   DateTime _checkInDate = DateTime.now();
+  String _selectedPlanDuration = '1M';
+  String _selectedShift = 'morning';
+  String _selectedWorkerRole = 'mistri';
 
   bool get isEditing => widget.tenant != null;
+
+  BusinessType _currentBusinessType(BuildContext context) {
+    final s = context.read<BusinessBloc>().state;
+    return s is BusinessSelected ? s.type : BusinessType.roomPg;
+  }
+
+  DateTime _addMonths(DateTime date, int months) {
+    final targetYear = date.year + ((date.month - 1 + months) ~/ 12);
+    final targetMonth = ((date.month - 1 + months) % 12) + 1;
+    final lastDay = DateTime(targetYear, targetMonth + 1, 0).day;
+    final targetDay = date.day > lastDay ? lastDay : date.day;
+    return DateTime(targetYear, targetMonth, targetDay);
+  }
+
+  int _monthsForPlan(String key) {
+    switch (key) {
+      case '3M':
+        return 3;
+      case '6M':
+        return 6;
+      case '12M':
+        return 12;
+      default:
+        return 1;
+    }
+  }
 
   @override
   void initState() {
@@ -50,9 +83,14 @@ class _AddEditTenantScreenState extends State<AddEditTenantScreen> {
     _paidAmountController = TextEditingController(
       text: t != null && t.paidAmount > 0 ? t.paidAmount.toStringAsFixed(0) : '',
     );
+    _slotHoursController = TextEditingController(text: t?.slotHours ?? '');
+    _slotTimingController = TextEditingController(text: t?.slotTiming ?? '');
 
     if (t != null) {
       _checkInDate = t.checkInDate;
+      if (t.planDuration.isNotEmpty) _selectedPlanDuration = t.planDuration;
+      if (t.shift.isNotEmpty) _selectedShift = t.shift;
+      if (t.workerRole.isNotEmpty) _selectedWorkerRole = t.workerRole;
     }
 
     _fullRentController.addListener(_onAmountChanged);
@@ -73,6 +111,8 @@ class _AddEditTenantScreenState extends State<AddEditTenantScreen> {
     _meterController.dispose();
     _fullRentController.dispose();
     _paidAmountController.dispose();
+    _slotHoursController.dispose();
+    _slotTimingController.dispose();
     super.dispose();
   }
 
@@ -129,14 +169,24 @@ class _AddEditTenantScreenState extends State<AddEditTenantScreen> {
       if (paid > fullRent) return;
       final due = (fullRent - paid).clamp(0.0, 999999.0);
       final room = _roomNameController.text.trim();
+      final businessType = _currentBusinessType(context);
 
-      // Keep existing due date if editing and check-in date wasn't changed
+      // Keep existing due date if editing and check-in date/plan wasn't changed
       final DateTime nextDueDate;
+      final bool planChanged = widget.tenant != null &&
+          businessType == BusinessType.gym &&
+          widget.tenant!.planDuration != _selectedPlanDuration;
       if (widget.tenant != null &&
+          !planChanged &&
           widget.tenant!.checkInDate.year == _checkInDate.year &&
           widget.tenant!.checkInDate.month == _checkInDate.month &&
           widget.tenant!.checkInDate.day == _checkInDate.day) {
         nextDueDate = widget.tenant!.nextDueDate;
+      } else if (businessType == BusinessType.gym) {
+        nextDueDate = _addMonths(
+          _checkInDate,
+          _monthsForPlan(_selectedPlanDuration),
+        );
       } else {
         nextDueDate = BillingCycleHelper.addOneMonth(_checkInDate);
       }
@@ -145,8 +195,10 @@ class _AddEditTenantScreenState extends State<AddEditTenantScreen> {
         id: widget.tenant?.id ?? '',
         name: _nameController.text.trim(),
         phone: _phoneController.text.trim(),
-        roomId: room,
-        roomNumber: room,
+        roomId: businessType == BusinessType.labour ? _selectedWorkerRole : room,
+        roomNumber: businessType == BusinessType.labour
+            ? context.readL10n.roleLocalized(_selectedWorkerRole)
+            : room,
         monthlyRent: fullRent,
         securityDeposit: 0.0,
         checkInDate: _checkInDate,
@@ -156,9 +208,27 @@ class _AddEditTenantScreenState extends State<AddEditTenantScreen> {
         nextDueDate: nextDueDate,
         paidAmount: paid,
         dueAmount: due,
-        meterReading: _meterController.text.trim(),
+        meterReading:
+            businessType == BusinessType.roomPg ? _meterController.text.trim() : '',
         notes: widget.tenant?.notes ?? '',
         createdAt: widget.tenant?.createdAt ?? DateTime.now(),
+        businessType: businessType.storageKey,
+        planDuration:
+            businessType == BusinessType.gym ? _selectedPlanDuration : '',
+        shift: (businessType == BusinessType.gym ||
+                businessType == BusinessType.library)
+            ? _selectedShift
+            : '',
+        lastAttendanceDate: widget.tenant?.lastAttendanceDate ?? '',
+        slotHours: businessType == BusinessType.library
+            ? _slotHoursController.text.trim()
+            : '',
+        slotTiming: businessType == BusinessType.library
+            ? _slotTimingController.text.trim()
+            : '',
+        workerRole:
+            businessType == BusinessType.labour ? _selectedWorkerRole : '',
+        attendanceLog: widget.tenant?.attendanceLog ?? const {},
       );
 
       if (isEditing) {
@@ -175,9 +245,21 @@ class _AddEditTenantScreenState extends State<AddEditTenantScreen> {
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  isEditing
-                      ? context.readL10n.tenantUpdatedSnack
-                      : context.readL10n.tenantAddedSnack(kirayedar.name),
+                  businessType == BusinessType.gym
+                      ? (isEditing
+                          ? context.readL10n.memberUpdatedSnack
+                          : context.readL10n.memberAddedSnack)
+                      : businessType == BusinessType.library
+                          ? (isEditing
+                              ? context.readL10n.studentUpdatedSnack
+                              : context.readL10n.studentAddedSnack)
+                          : businessType == BusinessType.labour
+                              ? (isEditing
+                                  ? context.readL10n.labourUpdatedSnack
+                                  : context.readL10n.labourAddedSnack)
+                              : (isEditing
+                                  ? context.readL10n.tenantUpdatedSnack
+                                  : context.readL10n.tenantAddedSnack(kirayedar.name)),
                 ),
               ),
             ],
@@ -197,6 +279,9 @@ class _AddEditTenantScreenState extends State<AddEditTenantScreen> {
     final l10n = context.l10n;
     final p = context.palette;
     final isDark = context.isDark;
+    final bState = context.watch<BusinessBloc>().state;
+    final businessType =
+        bState is BusinessSelected ? bState.type : BusinessType.roomPg;
     final fullRent = double.tryParse(_fullRentController.text.trim()) ?? 0.0;
     final paid = double.tryParse(_paidAmountController.text.trim()) ?? 0.0;
     final remaining = (fullRent - paid).clamp(0.0, 999999.0);
@@ -260,7 +345,19 @@ class _AddEditTenantScreenState extends State<AddEditTenantScreen> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  isEditing ? l10n.editTenantTitle : l10n.addTenantTitle,
+                  businessType == BusinessType.gym
+                      ? (isEditing ? l10n.editMemberTitle : l10n.addMemberTitle)
+                      : businessType == BusinessType.library
+                          ? (isEditing
+                              ? l10n.editStudentTitle
+                              : l10n.addStudentTitle)
+                          : businessType == BusinessType.labour
+                              ? (isEditing
+                                  ? l10n.editLabourTitle
+                                  : l10n.addLabourTitle)
+                              : (isEditing
+                                  ? l10n.editTenantTitle
+                                  : l10n.addTenantTitle),
                   style: TextStyle(
                     fontWeight: FontWeight.w800,
                     fontSize: 17.5,
@@ -270,9 +367,21 @@ class _AddEditTenantScreenState extends State<AddEditTenantScreen> {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  isEditing
-                      ? l10n.editTenantSubtitle
-                      : l10n.addTenantSubtitle,
+                  businessType == BusinessType.gym
+                      ? (isEditing
+                          ? l10n.editMemberSubtitle
+                          : l10n.addMemberSubtitle)
+                      : businessType == BusinessType.library
+                          ? (isEditing
+                              ? l10n.editStudentSubtitle
+                              : l10n.addStudentSubtitle)
+                          : businessType == BusinessType.labour
+                              ? (isEditing
+                                  ? l10n.editLabourSubtitle
+                                  : l10n.addLabourSubtitle)
+                              : (isEditing
+                                  ? l10n.editTenantSubtitle
+                                  : l10n.addTenantSubtitle),
                   style: TextStyle(
                     fontSize: 11.5,
                     color: p.textSecondary,
@@ -294,7 +403,13 @@ class _AddEditTenantScreenState extends State<AddEditTenantScreen> {
             children: [
               // SECTION 1: Compact Tenant, Room & Electricity Card (2 fields per row)
               _buildCushionedSection(
-                title: l10n.sectionTenantRoomMeter,
+                title: businessType == BusinessType.gym
+                    ? l10n.sectionMemberPlanDetails
+                    : businessType == BusinessType.library
+                        ? l10n.sectionStudentSeatDetails
+                        : businessType == BusinessType.labour
+                            ? l10n.sectionLabourDetails
+                            : l10n.sectionTenantRoomMeter,
                 icon: Icons.badge_outlined,
                 iconBg: AppColors.primaryLight,
                 iconColor: AppColors.primary,
@@ -306,7 +421,13 @@ class _AddEditTenantScreenState extends State<AddEditTenantScreen> {
                         Expanded(
                           child: _buildInputField(
                             controller: _nameController,
-                            label: l10n.fieldNameLabel,
+                            label: businessType == BusinessType.gym
+                                ? l10n.memberNameLabel
+                                : businessType == BusinessType.library
+                                    ? l10n.studentNameLabel
+                                    : businessType == BusinessType.labour
+                                        ? l10n.labourNameLabel
+                                        : l10n.fieldNameLabel,
                             hint: l10n.fieldNameHint,
                             icon: Icons.person_outline_rounded,
                             validator: (val) =>
@@ -339,44 +460,201 @@ class _AddEditTenantScreenState extends State<AddEditTenantScreen> {
                       ],
                     ),
                     const SizedBox(height: 11),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: _buildInputField(
-                            controller: _roomNameController,
-                            label: l10n.fieldRoomBedLabel,
-                            hint: l10n.fieldRoomBedHint,
-                            icon: Icons.meeting_room_outlined,
+                    if (businessType == BusinessType.roomPg)
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: _buildInputField(
+                              controller: _roomNameController,
+                              label: l10n.fieldRoomBedLabel,
+                              hint: l10n.fieldRoomBedHint,
+                              icon: Icons.meeting_room_outlined,
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: _buildInputField(
+                              controller: _meterController,
+                              label: l10n.fieldMeterLabel,
+                              hint: l10n.fieldMeterHint,
+                              icon: Icons.electric_bolt_rounded,
+                              keyboardType:
+                                  const TextInputType.numberWithOptions(
+                                decimal: true,
+                              ),
+                              formatters: [
+                                FilteringTextInputFormatter.allow(
+                                  RegExp(r'^\d*\.?\d*'),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      )
+                    else ...[
+                      if (businessType == BusinessType.library) ...[
+                        _buildInputField(
+                          controller: _roomNameController,
+                          label: l10n.fieldSeatNumberLabel,
+                          hint: l10n.fieldSeatHint,
+                          icon: Icons.event_seat_outlined,
+                        ),
+                        const SizedBox(height: 11),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: _buildInputField(
+                                controller: _slotHoursController,
+                                label: l10n.fieldSlotHoursLabel,
+                                hint: l10n.fieldSlotHoursHint,
+                                icon: Icons.hourglass_bottom_rounded,
+                                keyboardType: TextInputType.number,
+                                formatters: [
+                                  FilteringTextInputFormatter.digitsOnly,
+                                  LengthLimitingTextInputFormatter(2),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              flex: 2,
+                              child: _buildInputField(
+                                controller: _slotTimingController,
+                                label: l10n.fieldSlotTimingLabel,
+                                hint: l10n.fieldSlotTimingHint,
+                                icon: Icons.schedule_rounded,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 11),
+                      ],
+                      if (businessType == BusinessType.labour) ...[
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            l10n.workerRoleLabel,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: p.textSecondary,
+                            ),
                           ),
                         ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: _buildInputField(
-                            controller: _meterController,
-                            label: l10n.fieldMeterLabel,
-                            hint: l10n.fieldMeterHint,
-                            icon: Icons.electric_bolt_rounded,
-                            keyboardType: const TextInputType.numberWithOptions(
-                              decimal: true,
-                            ),
-                            formatters: [
-                              FilteringTextInputFormatter.allow(
-                                RegExp(r'^\d*\.?\d*'),
+                        const SizedBox(height: 6),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 6,
+                          children:
+                              ['mistri', 'helper', 'electrician', 'painter']
+                                  .map((key) {
+                            final selected = _selectedWorkerRole == key;
+                            return ChoiceChip(
+                              label: Text(l10n.roleLocalized(key)),
+                              selected: selected,
+                              selectedColor: BusinessType.labour.accentColor,
+                              backgroundColor: p.inputFill,
+                              labelStyle: TextStyle(
+                                color: selected ? Colors.white : p.textPrimary,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 12,
                               ),
-                            ],
+                              onSelected: (_) => setState(
+                                () => _selectedWorkerRole = key,
+                              ),
+                            );
+                          }).toList(),
+                        ),
+                        const SizedBox(height: 4),
+                      ],
+                      if (businessType == BusinessType.gym) ...[
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            l10n.fieldPlanDurationLabel,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: p.textSecondary,
+                            ),
                           ),
+                        ),
+                        const SizedBox(height: 6),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 6,
+                          children: ['1M', '3M', '6M', '12M'].map((key) {
+                            final selected = _selectedPlanDuration == key;
+                            return ChoiceChip(
+                              label: Text(l10n.planLocalized(key)),
+                              selected: selected,
+                              selectedColor: AppColors.primary,
+                              backgroundColor: p.inputFill,
+                              labelStyle: TextStyle(
+                                color: selected ? Colors.white : p.textPrimary,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 12,
+                              ),
+                              onSelected: (_) => setState(
+                                () => _selectedPlanDuration = key,
+                              ),
+                            );
+                          }).toList(),
+                        ),
+                        const SizedBox(height: 11),
+                      ],
+                      if (businessType == BusinessType.gym ||
+                          businessType == BusinessType.library) ...[
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            l10n.fieldShiftLabel,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: p.textSecondary,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 6,
+                          children: (businessType == BusinessType.library
+                                  ? ['morning', 'evening', 'night', 'full_day']
+                                  : ['morning', 'evening', 'full_day'])
+                              .map((key) {
+                            final selected = _selectedShift == key;
+                            return ChoiceChip(
+                              label: Text(l10n.shiftLocalized(key)),
+                              selected: selected,
+                              selectedColor: AppColors.primary,
+                              backgroundColor: p.inputFill,
+                              labelStyle: TextStyle(
+                                color: selected ? Colors.white : p.textPrimary,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 12,
+                              ),
+                              onSelected: (_) => setState(
+                                () => _selectedShift = key,
+                              ),
+                            );
+                          }).toList(),
                         ),
                       ],
-                    ),
+                    ],
                   ],
                 ),
               ),
               const SizedBox(height: 12),
 
-              // SECTION 2: Room Aane Ki Tarikh & Billing Cycle Card
+              // SECTION 2: Room Aane Ki Tarikh / Join Date & Billing Cycle Card
               _buildCushionedSection(
-                title: l10n.sectionRoomDateCycle,
+                title: businessType == BusinessType.roomPg
+                    ? l10n.sectionRoomDateCycle
+                    : l10n.joinDateLabel,
                 icon: Icons.calendar_month_rounded,
                 iconBg: const Color(0xFFE0F2FE),
                 iconColor: const Color(0xFF0284C7),
@@ -384,9 +662,13 @@ class _AddEditTenantScreenState extends State<AddEditTenantScreen> {
               ),
               const SizedBox(height: 12),
 
-              // SECTION 3: Rent & Payment Details Card (2 fields in 1 row)
+              // SECTION 3: Rent / Fee & Payment Details Card (2 fields in 1 row)
               _buildCushionedSection(
-                title: l10n.sectionRentCalc,
+                title: businessType == BusinessType.roomPg
+                    ? l10n.sectionRentCalc
+                    : businessType == BusinessType.labour
+                        ? l10n.sectionWageAdvance
+                        : l10n.sectionFeeCalc,
                 icon: Icons.account_balance_wallet_outlined,
                 iconBg: AppColors.successBg,
                 iconColor: AppColors.successText,
@@ -399,7 +681,13 @@ class _AddEditTenantScreenState extends State<AddEditTenantScreen> {
                         Expanded(
                           child: _buildInputField(
                             controller: _fullRentController,
-                            label: l10n.fieldFullRentLabel,
+                            label: businessType == BusinessType.gym
+                                ? l10n.planFeeLabel
+                                : businessType == BusinessType.library
+                                    ? l10n.monthlyFeeLabel
+                                    : businessType == BusinessType.labour
+                                        ? l10n.dailyRateLabel
+                                        : l10n.fieldFullRentLabel,
                             hint: l10n.fieldFullRentHint,
                             icon: Icons.receipt_long_outlined,
                             keyboardType: TextInputType.number,
@@ -419,7 +707,9 @@ class _AddEditTenantScreenState extends State<AddEditTenantScreen> {
                         Expanded(
                           child: _buildInputField(
                             controller: _paidAmountController,
-                            label: l10n.fieldPaidNowLabel,
+                            label: businessType == BusinessType.labour
+                                ? l10n.advanceGivenLabel
+                                : l10n.fieldPaidNowLabel,
                             hint: l10n.fieldPaidNowHint,
                             icon: Icons.currency_rupee_rounded,
                             keyboardType: TextInputType.number,
@@ -501,7 +791,15 @@ class _AddEditTenantScreenState extends State<AddEditTenantScreen> {
 
               // Hyper-Liquid Animated Submit Button
               _LiquidSubmitButton(
-                label: isEditing ? l10n.saveChangesButton : l10n.addTenantSubmitButton,
+                label: isEditing
+                    ? l10n.saveChangesButton
+                    : (businessType == BusinessType.gym
+                        ? l10n.addMemberSubmitButton
+                        : businessType == BusinessType.library
+                            ? l10n.addStudentSubmitButton
+                            : businessType == BusinessType.labour
+                                ? l10n.addLabourSubmitButton
+                                : l10n.addTenantSubmitButton),
                 icon: isEditing
                     ? Icons.check_circle_outline_rounded
                     : Icons.person_add_alt_1_rounded,
@@ -694,7 +992,9 @@ class _AddEditTenantScreenState extends State<AddEditTenantScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        l10n.roomArrivalDateLabel,
+                        _currentBusinessType(context) == BusinessType.roomPg
+                            ? l10n.roomArrivalDateLabel
+                            : l10n.joinDateLabel,
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w600,

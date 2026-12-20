@@ -9,6 +9,8 @@ import 'package:rentmt/features/access/presentation/screens/access_locked_screen
 import 'package:rentmt/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:rentmt/features/auth/presentation/bloc/auth_event.dart';
 import 'package:rentmt/features/auth/presentation/screens/login_screen.dart';
+import 'package:rentmt/features/business/presentation/bloc/business_bloc.dart';
+import 'package:rentmt/features/business/presentation/screens/business_selection_screen.dart';
 import 'package:rentmt/features/dashboard/presentation/screens/dashboard_screen.dart';
 
 class AccessGate extends StatefulWidget {
@@ -24,6 +26,7 @@ class _AccessGateState extends State<AccessGate> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     context.read<AccessBloc>().add(CheckDeviceAccess());
+    context.read<BusinessBloc>().add(LoadBusinessTypeEvent());
   }
 
   @override
@@ -66,9 +69,31 @@ class _AccessGateState extends State<AccessGate> with WidgetsBindingObserver {
           if (!state.access.hasAccess) {
             return AccessLockedScreen(access: state.access);
           }
-          return const MainNavigationScreen();
+          return _buildBusinessGate();
         }
 
+        return _buildBusinessGate();
+      },
+    );
+  }
+
+  Widget _buildBusinessGate() {
+    return BlocBuilder<BusinessBloc, BusinessState>(
+      builder: (context, businessState) {
+        if (businessState is BusinessInitial ||
+            businessState is BusinessLoading) {
+          return Scaffold(
+            backgroundColor: context.palette.background,
+            body: const Center(
+              child: CircularProgressIndicator(color: AppColors.primary),
+            ),
+          );
+        }
+        if (businessState is BusinessNotSelected) {
+          return BusinessSelectionScreen(
+            previousType: businessState.previousType,
+          );
+        }
         return const MainNavigationScreen();
       },
     );

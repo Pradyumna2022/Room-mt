@@ -6,19 +6,17 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:rentmt/core/constants/app_colors.dart';
 import 'package:rentmt/core/localization/bloc/language_bloc.dart';
-import 'package:rentmt/core/localization/widgets/language_switcher_button.dart';
 import 'package:rentmt/core/services/connectivity_service.dart';
 import 'package:rentmt/core/theme/app_theme_palette.dart';
-import 'package:rentmt/core/theme/widgets/theme_toggle_button.dart';
 import 'package:rentmt/core/utils/billing_cycle_helper.dart';
+import 'package:rentmt/features/settings/presentation/screens/settings_screen.dart';
+import 'package:rentmt/features/dashboard/presentation/widgets/premium_dashboard_app_bar.dart';
 import 'package:rentmt/features/access/data/models/device_access_model.dart';
 import 'package:rentmt/features/access/presentation/bloc/access_bloc.dart';
 import 'package:rentmt/features/access/presentation/bloc/access_state.dart';
-import 'package:rentmt/features/auth/presentation/bloc/auth_bloc.dart';
-import 'package:rentmt/features/auth/presentation/bloc/auth_event.dart';
-import 'package:rentmt/features/auth/presentation/screens/login_screen.dart';
-import 'package:rentmt/features/auth/presentation/widgets/emotional_logout_dialog.dart';
 import 'package:rentmt/features/billing/presentation/widgets/collect_rent_dialog.dart';
+import 'package:rentmt/features/business/data/models/business_type.dart';
+import 'package:rentmt/features/business/presentation/bloc/business_bloc.dart';
 import 'package:rentmt/features/tenants/data/models/tenant_model.dart';
 import 'package:rentmt/features/tenants/presentation/bloc/tenant_bloc.dart';
 import 'package:rentmt/features/tenants/presentation/bloc/tenant_event.dart';
@@ -90,187 +88,77 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     return _getEffectiveDue(t) <= 0 && t.paidAmount > 0;
   }
 
+  BusinessType _currentBusinessType(BuildContext context) {
+    final s = context.watch<BusinessBloc>().state;
+    return s is BusinessSelected ? s.type : BusinessType.roomPg;
+  }
+
+  List<TenantModel> _tenantsForBusiness(
+    List<TenantModel> all,
+    BusinessType type,
+  ) {
+    return all.where((t) => t.businessType == type.storageKey).toList();
+  }
+
+  void _toggleAttendance(BuildContext context, TenantModel item) {
+    final current = item.todayAttendance;
+    final nextStatus = current == 'absent'
+        ? 'full'
+        : current == 'full'
+            ? 'half'
+            : 'absent';
+    context.read<TenantBloc>().add(
+          UpdateTenantEvent(item.withAttendanceToday(nextStatus)),
+        );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final p = context.palette;
-    final isDark = context.isDark;
+    final businessType = _currentBusinessType(context);
     final user = FirebaseAuth.instance.currentUser;
     final ownerName = (user?.displayName != null && user!.displayName!.isNotEmpty)
         ? user.displayName!
         : 'Pradyumn';
 
     final firstName = ownerName.trim().split(' ').first;
+    final roleLabel = businessType == BusinessType.gym
+        ? l10n.gymManagerSubtitle
+        : businessType == BusinessType.library
+            ? l10n.libraryManagerSubtitle
+            : businessType == BusinessType.labour
+                ? l10n.labourManagerSubtitle
+                : l10n.kirayedarRegister;
 
     return Scaffold(
       backgroundColor: p.background,
-      appBar: AppBar(
-        toolbarHeight: 74,
-        titleSpacing: 16,
-        leadingWidth: 68,
-        backgroundColor: p.surface,
-        surfaceTintColor: Colors.transparent,
-        systemOverlayStyle:
-            isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
-        elevation: 3,
-        shadowColor: const Color(0xFF0F172A).withValues(alpha: isDark ? 0.45 : 0.08),
-        shape: RoundedRectangleBorder(
-          borderRadius: const BorderRadius.vertical(bottom: Radius.circular(24)),
-          side: BorderSide(color: p.border, width: 0.9),
-        ),
-        leading: Padding(
-          padding: const EdgeInsets.only(left: 16.0),
-          child: Center(
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(2.2),
-                  decoration: const BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: LinearGradient(
-                      colors: [AppColors.primary, Color(0xFF38BDF8)],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
-                  ),
-                  child: CircleAvatar(
-                    radius: 20,
-                    backgroundColor: AppColors.primaryLight,
-                    backgroundImage:
-                        user?.photoURL != null ? NetworkImage(user!.photoURL!) : null,
-                    child: user?.photoURL == null
-                        ? Text(
-                            firstName.isNotEmpty ? firstName[0].toUpperCase() : 'P',
-                            style: const TextStyle(
-                              fontWeight: FontWeight.bold,
-                              color: AppColors.primary,
-                              fontSize: 16,
-                            ),
-                          )
-                        : null,
-                  ),
-                ),
-                // Live Online / Offline status indicator dot
-                Positioned(
-                  right: 0,
-                  bottom: 0,
-                  child: Container(
-                    width: 13,
-                    height: 13,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: _isOnline ? AppColors.success : AppColors.warning,
-                      border: Border.all(color: p.surface, width: 2.2),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              l10n.hiUser(firstName),
-              style: TextStyle(
-                fontWeight: FontWeight.w800,
-                fontSize: 18,
-                color: p.textPrimary,
-                letterSpacing: -0.2,
-              ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-            const SizedBox(height: 3),
-            Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                  decoration: BoxDecoration(
-                    gradient: AppColors.appBarGradient,
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: const Text(
-                    'RoomP',
-                    style: TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
-                      letterSpacing: 0.3,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 6),
-                Flexible(
-                  child: Text(
-                    l10n.kirayedarRegister,
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      color: p.textSecondary,
-                      fontWeight: FontWeight.w600,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-        actions: [
-          const Padding(
-            padding: EdgeInsets.only(right: 6.0),
-            child: Center(child: ThemeToggleButton()),
-          ),
-          const Padding(
-            padding: EdgeInsets.only(right: 8.0),
-            child: Center(child: LanguageSwitcherButton()),
-          ),
-          Padding(
-            padding: const EdgeInsets.only(right: 14.0),
-            child: Center(
-              child: InkWell(
-                borderRadius: BorderRadius.circular(12),
-                onTap: () => _confirmLogout(context),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                  decoration: BoxDecoration(
-                    color: p.dangerSoftBg,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: AppColors.danger.withValues(alpha: 0.25),
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.logout_rounded,
-                        size: 17,
-                        color: p.dangerOnSoft,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        l10n.logout,
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.bold,
-                          color: p.dangerOnSoft,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
+      appBar: PremiumDashboardAppBar(
+        greetingText: l10n.hiUser(firstName),
+        firstName: firstName,
+        photoUrl: user?.photoURL,
+        isOnline: _isOnline,
+        businessType: businessType,
+        roleLabel: roleLabel,
+        switchBusinessTooltip: l10n.switchBusinessTooltip,
+        settingsTooltip: l10n.settingsTooltip,
+        onSwitchBusiness: () =>
+            context.read<BusinessBloc>().add(OpenBusinessSwitcherEvent()),
+        onOpenSettings: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const SettingsScreen()),
+          );
+        },
       ),
       floatingActionButton: _CushionedAddTenantFab(
-        label: l10n.newTenantFab,
+        label: businessType == BusinessType.gym
+            ? l10n.newMemberFab
+            : businessType == BusinessType.library
+                ? l10n.newStudentFab
+                : businessType == BusinessType.labour
+                    ? l10n.newLabourFab
+                    : l10n.newTenantFab,
         onPressed: () {
           Navigator.push(
             context,
@@ -307,14 +195,22 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
             _buildFilterChipsBar(),
             const SizedBox(height: 16),
 
-            // Kirayedar Section Header
+            // Kirayedar / Member / Student Section Header
             BlocBuilder<TenantBloc, TenantState>(
               builder: (context, state) {
-                final count = state is TenantLoaded ? state.totalTenants : 0;
+                final count = state is TenantLoaded
+                    ? _tenantsForBusiness(state.tenants, businessType).length
+                    : 0;
                 return Row(
                   children: [
                     Text(
-                      l10n.tenantListTitle,
+                      businessType == BusinessType.gym
+                          ? l10n.memberListTitle
+                          : businessType == BusinessType.library
+                              ? l10n.studentListTitle
+                              : businessType == BusinessType.labour
+                                  ? l10n.labourListTitle
+                                  : l10n.tenantListTitle,
                       style: TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.bold,
@@ -522,6 +418,14 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
 
   Widget _buildSearchBar() {
     final p = context.palette;
+    final businessType = _currentBusinessType(context);
+    final hint = businessType == BusinessType.gym
+        ? context.l10n.searchMemberHint
+        : businessType == BusinessType.library
+            ? context.l10n.searchStudentHint
+            : businessType == BusinessType.labour
+                ? context.l10n.searchLabourHint
+                : context.l10n.searchHint;
     return Container(
       decoration: BoxDecoration(
         color: p.surface,
@@ -543,7 +447,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
           fontWeight: FontWeight.w500,
         ),
         decoration: InputDecoration(
-          hintText: context.l10n.searchHint,
+          hintText: hint,
           hintStyle: TextStyle(fontSize: 13, color: p.textMuted),
           prefixIcon: Padding(
             padding: const EdgeInsets.all(8.0),
@@ -578,7 +482,10 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   Widget _buildFilterChipsBar() {
     return BlocBuilder<TenantBloc, TenantState>(
       builder: (context, state) {
-        final tenants = state is TenantLoaded ? state.tenants : <TenantModel>[];
+        final businessType = _currentBusinessType(context);
+        final tenants = state is TenantLoaded
+            ? _tenantsForBusiness(state.tenants, businessType)
+            : <TenantModel>[];
         final allCount = tenants.length;
         final fullPaidCount = tenants.where(_isFullPaid).length;
         final pendingCount = tenants.where((t) => !_isFullPaid(t)).length;
@@ -701,93 +608,62 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     final p = context.palette;
     return BlocBuilder<TenantBloc, TenantState>(
       builder: (context, tenantState) {
-        int totalKirayedar = 0;
+        final businessType = _currentBusinessType(context);
         double totalCollected = 0.0;
         double totalDue = 0.0;
-        int unpaidCount = 0;
 
         if (tenantState is TenantLoaded) {
-          totalKirayedar = tenantState.totalTenants;
-          totalCollected = tenantState.totalCollected;
-          totalDue = tenantState.totalDue;
-          unpaidCount = tenantState.unpaidTenantsCount;
+          final scoped =
+              _tenantsForBusiness(tenantState.tenants, businessType);
+          for (final t in scoped) {
+            if (businessType == BusinessType.labour) {
+              totalCollected += t.paidAmount;
+              totalDue += t.labourBalanceDue;
+            } else {
+              totalCollected += t.paidAmount;
+              totalDue += _getEffectiveDue(t);
+            }
+          }
         }
 
-        return Column(
+        return Row(
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: _buildMetricCard(
-                    title: l10n.metricTotalTenantsTitle,
-                    value: l10n.metricTotalTenantsValue(totalKirayedar),
-                    subtitle: l10n.metricTotalTenantsSub,
-                    icon: Icons.people_outline_rounded,
-                    iconBg: p.primarySoftBg,
-                    iconColor: p.primaryOnSoft,
-                    isHighlighted: _selectedFilter == 'All',
-                    onTap: () => setState(() {
-                      _selectedFilter = 'All';
-                      _currentPage = 1;
-                    }),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: _buildMetricCard(
-                    title: l10n.metricCollectedTitle,
-                    value: '₹${totalCollected.toStringAsFixed(0)}',
-                    subtitle: l10n.metricCollectedSub,
-                    icon: Icons.account_balance_wallet_outlined,
-                    iconBg: p.successSoftBg,
-                    iconColor: p.successOnSoft,
-                    valueColor: p.successOnSoft,
-                    isHighlighted: _selectedFilter == 'Paid This Month',
-                    onTap: () => setState(() {
-                      _selectedFilter = 'Paid This Month';
-                      _currentPage = 1;
-                    }),
-                  ),
-                ),
-              ],
+            Expanded(
+              child: _buildMetricCard(
+                title: businessType == BusinessType.labour
+                    ? l10n.metricTotalAdvanceTitle
+                    : l10n.metricCollectedTitle,
+                value: '₹${totalCollected.toStringAsFixed(0)}',
+                subtitle: l10n.metricCollectedSub,
+                icon: Icons.account_balance_wallet_outlined,
+                iconBg: p.successSoftBg,
+                iconColor: p.successOnSoft,
+                valueColor: p.successOnSoft,
+                isHighlighted: _selectedFilter == 'Paid This Month',
+                onTap: () => setState(() {
+                  _selectedFilter = 'Paid This Month';
+                  _currentPage = 1;
+                }),
+              ),
             ),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                Expanded(
-                  child: _buildMetricCard(
-                    title: l10n.metricTotalDueTitle,
-                    value: '₹${totalDue.toStringAsFixed(0)}',
-                    subtitle: l10n.metricTotalDueSub,
-                    icon: Icons.currency_rupee_rounded,
-                    iconBg: p.dangerSoftBg,
-                    iconColor: p.dangerOnSoft,
-                    valueColor: totalDue > 0 ? p.dangerOnSoft : p.textPrimary,
-                    isHighlighted: _selectedFilter == 'Pending',
-                    onTap: () => setState(() {
-                      _selectedFilter = 'Pending';
-                      _currentPage = 1;
-                    }),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: _buildMetricCard(
-                    title: l10n.metricUnpaidTitle,
-                    value: l10n.metricUnpaidValue(unpaidCount),
-                    subtitle: l10n.metricUnpaidSub,
-                    icon: Icons.pending_actions_rounded,
-                    iconBg: p.warningSoftBg,
-                    iconColor: p.warningOnSoft,
-                    valueColor: unpaidCount > 0 ? p.warningOnSoft : p.textPrimary,
-                    isHighlighted: false,
-                    onTap: () => setState(() {
-                      _selectedFilter = 'Pending';
-                      _currentPage = 1;
-                    }),
-                  ),
-                ),
-              ],
+            const SizedBox(width: 10),
+            Expanded(
+              child: _buildMetricCard(
+                title: businessType == BusinessType.labour
+                    ? l10n.metricTotalPayableTitle
+                    : l10n.metricTotalDueTitle,
+                value: '₹${totalDue.toStringAsFixed(0)}',
+                subtitle: l10n.metricTotalDueSub,
+                icon: Icons.currency_rupee_rounded,
+                iconBg: p.dangerSoftBg,
+                iconColor: p.dangerOnSoft,
+                valueColor: totalDue > 0 ? p.dangerOnSoft : p.textPrimary,
+                isHighlighted: _selectedFilter == 'Pending',
+                onTap: () => setState(() {
+                  _selectedFilter = 'Pending';
+                  _currentPage = 1;
+                }),
+              ),
             ),
           ],
         );
@@ -948,8 +824,18 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
       builder: (context, state) {
         if (state is! TenantLoaded) return const SizedBox.shrink();
 
-        final overdue = state.overdueTenants;
-        final dueSoon = state.dueSoonTenants;
+        final businessType = _currentBusinessType(context);
+        final scoped = _tenantsForBusiness(state.tenants, businessType);
+        final overdue = scoped
+            .where((t) =>
+                BillingCycleHelper.getCycleExpiryStatus(t.nextDueDate) ==
+                CycleExpiryStatus.expired)
+            .toList();
+        final dueSoon = scoped
+            .where((t) =>
+                BillingCycleHelper.getCycleExpiryStatus(t.nextDueDate) ==
+                CycleExpiryStatus.endingSoon)
+            .toList();
         final totalAlerts = overdue.length + dueSoon.length;
 
         if (totalAlerts == 0) return const SizedBox.shrink();
@@ -1213,11 +1099,16 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
           );
         }
         if (state is TenantLoaded) {
-          // 1. Search Query (Name, Phone, Room)
-          List<TenantModel> filtered = state.tenants.where((t) {
+          final businessType = _currentBusinessType(context);
+          final scoped = _tenantsForBusiness(state.tenants, businessType);
+
+          // 1. Search Query (Name, Phone, Room/Seat, Plan, Shift)
+          List<TenantModel> filtered = scoped.where((t) {
             return t.name.toLowerCase().contains(_searchQuery) ||
                 t.phone.contains(_searchQuery) ||
-                t.roomNumber.toLowerCase().contains(_searchQuery);
+                t.roomNumber.toLowerCase().contains(_searchQuery) ||
+                t.planDuration.toLowerCase().contains(_searchQuery) ||
+                t.shift.toLowerCase().contains(_searchQuery);
           }).toList();
 
           // 2. Focused Filter Tabs
@@ -1541,7 +1432,13 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
                                     Icon(
-                                      Icons.meeting_room_rounded,
+                                      _currentBusinessType(context) ==
+                                              BusinessType.library
+                                          ? Icons.event_seat_rounded
+                                          : _currentBusinessType(context) ==
+                                                  BusinessType.gym
+                                              ? Icons.fitness_center_rounded
+                                              : Icons.meeting_room_rounded,
                                       size: 11.5,
                                       color: p.roomTagText,
                                     ),
@@ -1588,7 +1485,9 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
-                          if (kirayedar.meterReading.isNotEmpty) ...[
+                          if (_currentBusinessType(context) ==
+                                  BusinessType.roomPg &&
+                              kirayedar.meterReading.isNotEmpty) ...[
                             const SizedBox(width: 8),
                             Container(
                               padding: const EdgeInsets.symmetric(
@@ -1620,6 +1519,98 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                                     ),
                                   ),
                                 ],
+                              ),
+                            ),
+                          ],
+                          if (_currentBusinessType(context) ==
+                                  BusinessType.gym &&
+                              kirayedar.planDuration.isNotEmpty) ...[
+                            const SizedBox(width: 8),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 7,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: p.primarySoftBg,
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Text(
+                                l10n.planLocalized(kirayedar.planDuration),
+                                style: TextStyle(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.bold,
+                                  color: p.primaryOnSoft,
+                                ),
+                              ),
+                            ),
+                          ],
+                          if (_currentBusinessType(context) ==
+                                  BusinessType.library &&
+                              kirayedar.slotHours.isNotEmpty) ...[
+                            const SizedBox(width: 6),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 7,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: p.primarySoftBg,
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Text(
+                                l10n.hoursShort(kirayedar.slotHours),
+                                style: TextStyle(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.bold,
+                                  color: p.primaryOnSoft,
+                                ),
+                              ),
+                            ),
+                          ],
+                          if (_currentBusinessType(context) ==
+                                  BusinessType.labour &&
+                              kirayedar.monthlyRent > 0) ...[
+                            const SizedBox(width: 6),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 7,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: p.primarySoftBg,
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Text(
+                                l10n.perDayBadge(kirayedar.monthlyRent),
+                                style: TextStyle(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.bold,
+                                  color: p.primaryOnSoft,
+                                ),
+                              ),
+                            ),
+                          ],
+                          if (_currentBusinessType(context) !=
+                                  BusinessType.roomPg &&
+                              kirayedar.shift.isNotEmpty) ...[
+                            const SizedBox(width: 6),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 7,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: p.warningSoftBg,
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Text(
+                                l10n.shiftLocalized(kirayedar.shift),
+                                style: TextStyle(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.bold,
+                                  color: p.warningOnSoft,
+                                ),
                               ),
                             ),
                           ],
@@ -1675,11 +1666,17 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                     children: [
                       Expanded(
                         child: Text(
-                          fullRent > 0
-                              ? (due <= 0
-                                  ? l10n.fullRentPaidSummary(fullRent)
-                                  : l10n.partialRentSummary(fullRent, paid))
-                              : l10n.totalCollectedSoFar(paid),
+                          _currentBusinessType(context) == BusinessType.labour
+                              ? l10n.labourSummary(
+                                  kirayedar.totalAttendanceDays,
+                                  kirayedar.labourEarnedAmount,
+                                  paid,
+                                )
+                              : fullRent > 0
+                                  ? (due <= 0
+                                      ? l10n.fullRentPaidSummary(fullRent)
+                                      : l10n.partialRentSummary(fullRent, paid))
+                                  : l10n.totalCollectedSoFar(paid),
                           style: TextStyle(
                             fontSize: 13.5,
                             fontWeight: FontWeight.bold,
@@ -1860,6 +1857,75 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
 
                 Row(
                   children: [
+                    if (_currentBusinessType(context) !=
+                        BusinessType.roomPg) ...[
+                      Tooltip(
+                        message: l10n.attendanceTooltip,
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(12),
+                          onTap: () => _toggleAttendance(context, kirayedar),
+                          child: Builder(
+                            builder: (_) {
+                              final att = kirayedar.todayAttendance;
+                              final isFull = att == 'full';
+                              final isHalf = att == 'half';
+                              final bg = isFull
+                                  ? p.successSoftBg
+                                  : isHalf
+                                      ? p.warningSoftBg
+                                      : p.surfaceMuted;
+                              final fg = isFull
+                                  ? p.successOnSoft
+                                  : isHalf
+                                      ? p.warningOnSoft
+                                      : p.textSecondary;
+                              final borderColor = isFull
+                                  ? AppColors.success.withValues(alpha: 0.45)
+                                  : isHalf
+                                      ? AppColors.warning.withValues(alpha: 0.5)
+                                      : p.border;
+                              final attIcon = isFull
+                                  ? Icons.check_circle_rounded
+                                  : isHalf
+                                      ? Icons.timelapse_rounded
+                                      : Icons.radio_button_unchecked_rounded;
+                              final attLabel = isFull
+                                  ? l10n.fullDayBadge
+                                  : isHalf
+                                      ? l10n.halfDayBadge
+                                      : l10n.absentBadge;
+                              return Container(
+                                margin: const EdgeInsets.only(right: 9),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 9,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: bg,
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(color: borderColor),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(attIcon, size: 15, color: fg),
+                                    const SizedBox(width: 4),
+                                    Text(
+                                      attLabel,
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.bold,
+                                        color: fg,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                      ),
+                    ],
                     // Cushioned Edit button
                     Container(
                       margin: const EdgeInsets.only(right: 9),
@@ -2009,29 +2075,6 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
             backgroundColor: AppColors.danger,
           ),
         );
-      },
-    );
-  }
-
-  void _confirmLogout(BuildContext context) {
-    showGeneralDialog(
-      context: context,
-      barrierDismissible: true,
-      barrierLabel: 'Logout Dialog',
-      barrierColor: const Color(0xFF0F172A).withValues(alpha: 0.42),
-      transitionDuration: const Duration(milliseconds: 260),
-      pageBuilder: (ctx, anim1, anim2) => EmotionalLogoutDialog(
-        onConfirmLogout: () {
-          context.read<AuthBloc>().add(SignOutRequested());
-          Navigator.pushAndRemoveUntil(
-            context,
-            MaterialPageRoute(builder: (_) => const LoginScreen()),
-            (route) => false,
-          );
-        },
-      ),
-      transitionBuilder: (ctx, anim1, anim2, child) {
-        return FadeTransition(opacity: anim1, child: child);
       },
     );
   }

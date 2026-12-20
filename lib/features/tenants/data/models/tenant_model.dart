@@ -18,6 +18,14 @@ class TenantModel extends Equatable {
   final String meterReading;
   final String notes;
   final DateTime createdAt;
+  final String businessType;
+  final String planDuration;
+  final String shift;
+  final String lastAttendanceDate;
+  final String slotHours;
+  final String slotTiming;
+  final String workerRole;
+  final Map<String, String> attendanceLog;
 
   const TenantModel({
     required this.id,
@@ -36,7 +44,69 @@ class TenantModel extends Equatable {
     this.meterReading = '',
     this.notes = '',
     DateTime? createdAt,
+    this.businessType = 'room_pg',
+    this.planDuration = '',
+    this.shift = '',
+    this.lastAttendanceDate = '',
+    this.slotHours = '',
+    this.slotTiming = '',
+    this.workerRole = '',
+    this.attendanceLog = const {},
   }) : createdAt = createdAt ?? checkInDate;
+
+  static String todayKey() {
+    final now = DateTime.now();
+    final y = now.year.toString().padLeft(4, '0');
+    final m = now.month.toString().padLeft(2, '0');
+    final d = now.day.toString().padLeft(2, '0');
+    return '$y-$m-$d';
+  }
+
+  /// Returns today's attendance status: 'full', 'half', or 'absent'.
+  String get todayAttendance {
+    final key = todayKey();
+    final logged = attendanceLog[key];
+    if (logged == 'full' || logged == 'half' || logged == 'absent') {
+      return logged!;
+    }
+    return lastAttendanceDate == key ? 'full' : 'absent';
+  }
+
+  bool get isPresentToday => todayAttendance != 'absent';
+
+  /// Total weighted days logged ('full' = 1.0, 'half' = 0.5).
+  double get totalAttendanceDays {
+    double sum = 0.0;
+    for (final v in attendanceLog.values) {
+      if (v == 'full') {
+        sum += 1.0;
+      } else if (v == 'half') {
+        sum += 0.5;
+      }
+    }
+    return sum;
+  }
+
+  /// Civil Labour mode: monthlyRent stores daily wage rate.
+  double get labourEarnedAmount => totalAttendanceDays * monthlyRent;
+
+  /// Civil Labour mode: paidAmount stores advance/kharchi given.
+  double get labourBalanceDue =>
+      (labourEarnedAmount - paidAmount).clamp(0.0, 9999999.0);
+
+  TenantModel withAttendanceToday(String status) {
+    final key = todayKey();
+    final nextLog = Map<String, String>.from(attendanceLog);
+    if (status == 'absent') {
+      nextLog.remove(key);
+    } else {
+      nextLog[key] = status;
+    }
+    return copyWith(
+      lastAttendanceDate: status == 'absent' ? '' : key,
+      attendanceLog: nextLog,
+    );
+  }
 
   TenantModel copyWith({
     String? id,
@@ -55,6 +125,14 @@ class TenantModel extends Equatable {
     String? meterReading,
     String? notes,
     DateTime? createdAt,
+    String? businessType,
+    String? planDuration,
+    String? shift,
+    String? lastAttendanceDate,
+    String? slotHours,
+    String? slotTiming,
+    String? workerRole,
+    Map<String, String>? attendanceLog,
   }) {
     return TenantModel(
       id: id ?? this.id,
@@ -73,6 +151,14 @@ class TenantModel extends Equatable {
       meterReading: meterReading ?? this.meterReading,
       notes: notes ?? this.notes,
       createdAt: createdAt ?? this.createdAt,
+      businessType: businessType ?? this.businessType,
+      planDuration: planDuration ?? this.planDuration,
+      shift: shift ?? this.shift,
+      lastAttendanceDate: lastAttendanceDate ?? this.lastAttendanceDate,
+      slotHours: slotHours ?? this.slotHours,
+      slotTiming: slotTiming ?? this.slotTiming,
+      workerRole: workerRole ?? this.workerRole,
+      attendanceLog: attendanceLog ?? this.attendanceLog,
     );
   }
 
@@ -94,6 +180,14 @@ class TenantModel extends Equatable {
       'meterReading': meterReading,
       'notes': notes,
       'createdAt': Timestamp.fromDate(createdAt),
+      'businessType': businessType,
+      'planDuration': planDuration,
+      'shift': shift,
+      'lastAttendanceDate': lastAttendanceDate,
+      'slotHours': slotHours,
+      'slotTiming': slotTiming,
+      'workerRole': workerRole,
+      'attendanceLog': attendanceLog,
     };
   }
 
@@ -124,6 +218,22 @@ class TenantModel extends Equatable {
       meterReading: map['meterReading']?.toString() ?? '',
       notes: map['notes'] ?? '',
       createdAt: created,
+      businessType: (map['businessType'] as String?)?.isNotEmpty == true
+          ? map['businessType'] as String
+          : 'room_pg',
+      planDuration: map['planDuration']?.toString() ?? '',
+      shift: map['shift']?.toString() ?? '',
+      lastAttendanceDate: map['lastAttendanceDate']?.toString() ?? '',
+      slotHours: map['slotHours']?.toString() ?? '',
+      slotTiming: map['slotTiming']?.toString() ?? '',
+      workerRole: map['workerRole']?.toString() ?? '',
+      attendanceLog: map['attendanceLog'] is Map
+          ? Map<String, String>.from(
+              (map['attendanceLog'] as Map).map(
+                (k, v) => MapEntry(k.toString(), v.toString()),
+              ),
+            )
+          : const {},
     );
   }
 
@@ -145,5 +255,13 @@ class TenantModel extends Equatable {
         meterReading,
         notes,
         createdAt,
+        businessType,
+        planDuration,
+        shift,
+        lastAttendanceDate,
+        slotHours,
+        slotTiming,
+        workerRole,
+        attendanceLog,
       ];
 }

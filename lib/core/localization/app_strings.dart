@@ -889,4 +889,494 @@ class AppStrings {
         en: 'All Time Recorded',
         ta: 'இதுவரை பதிவானது',
       );
+
+  // ==================== Multi-Business Mode (Room/PG, Gym, Library) ====================
+  String get selectBusinessTitle => _pick(
+        hi: 'अपना बिज़नेस चुनें',
+        en: 'Choose Your Business',
+        ta: 'உங்கள் வணிகத்தைத் தேர்ந்தெடுக்கவும்',
+      );
+  String get selectBusinessSubtitle => _pick(
+        hi: 'ऐप आपके चुने हुए काम के हिसाब से दिखेगी। आप बाद में भी बदल सकते हैं।',
+        en: 'The app will show only what your business needs. You can switch anytime.',
+        ta: 'உங்கள் வணிகத்திற்குத் தேவையானவை மட்டுமே தெரியும். எப்போது வேண்டுமானாலும் மாற்றலாம்.',
+      );
+  String get businessRoomPgTitle => _pick(
+        hi: 'रूम / पीजी / हॉस्टल',
+        en: 'Room / PG / Hostel',
+        ta: 'அறை / பிஜி / விடுதி',
+      );
+  String get businessRoomPgDesc => _pick(
+        hi: 'किरायेदार, रूम नंबर, किराया, बिजली मीटर और ड्यू अलर्ट',
+        en: 'Tenants, rooms, monthly rent, meter reading & due alerts',
+        ta: 'வாடகையாளர், அறை, வாடகை, மீட்டர் & நிலுவை நினைவூட்டல்',
+      );
+  String get businessGymTitle => _pick(
+        hi: 'जिम / फिटनेस सेंटर',
+        en: 'Gym / Fitness Center',
+        ta: 'ஜிம் / உடற்பயிற்சி மையம்',
+      );
+  String get businessGymDesc => _pick(
+        hi: 'मेंबर, 1/3/6/12 महीने के प्लान, एक्सपायरी अलर्ट और हाज़िरी',
+        en: 'Members, 1/3/6/12 mo plans, expiry alerts & attendance',
+        ta: 'உறுப்பினர்கள், 1/3/6/12 மாத திட்டம், காலாவதி & வருகைப்பதிவு',
+      );
+  String get businessLibraryTitle => _pick(
+        hi: 'लाइब्रेरी / स्टडी हॉल',
+        en: 'Library / Study Hall',
+        ta: 'நூலகம் / படிப்பகம்',
+      );
+  String get businessLibraryDesc => _pick(
+        hi: 'सीट नंबर, शिफ्ट (सुबह/शाम), हाज़िरी और मासिक फीस',
+        en: 'Seat number, shift timing, present/absent & monthly fees',
+        ta: 'இருக்கை எண், ஷிப்ட், வருகைப்பதிவு & மாதக் கட்டணம்',
+      );
+  String get continueButton => _pick(
+        hi: 'आगे बढ़ें',
+        en: 'Continue',
+        ta: 'தொடரவும்',
+      );
+  String get switchBusinessTooltip => _pick(
+        hi: 'बिज़नेस बदलें',
+        en: 'Switch Business',
+        ta: 'வணிகத்தை மாற்று',
+      );
+  String get gymManagerSubtitle => _pick(
+        hi: 'जिम मैनेजर',
+        en: 'Gym Manager',
+        ta: 'ஜிம் மேலாளர்',
+      );
+  String get libraryManagerSubtitle => _pick(
+        hi: 'लाइब्रेरी मैनेजर',
+        en: 'Library Manager',
+        ta: 'நூலக மேலாளர்',
+      );
+  String get newMemberFab => _pick(
+        hi: 'नया मेंबर',
+        en: 'New Member',
+        ta: 'புதிய உறுப்பினர்',
+      );
+  String get newStudentFab => _pick(
+        hi: 'नया स्टूडेंट',
+        en: 'New Student',
+        ta: 'புதிய மாணவர்',
+      );
+  String get memberListTitle => _pick(
+        hi: 'मेंबर सूची',
+        en: 'Member List',
+        ta: 'உறுப்பினர் பட்டியல்',
+      );
+  String get studentListTitle => _pick(
+        hi: 'स्टूडेंट सूची',
+        en: 'Student List',
+        ta: 'மாணவர் பட்டியல்',
+      );
+  String get searchMemberHint => _pick(
+        hi: 'नाम, मोबाइल या प्लान खोजें...',
+        en: 'Search name, phone or plan...',
+        ta: 'பெயர், மொபைல் அல்லது திட்டம் தேடு...',
+      );
+  String get searchStudentHint => _pick(
+        hi: 'नाम, मोबाइल या सीट नंबर खोजें...',
+        en: 'Search name, phone or seat...',
+        ta: 'பெயர், மொபைல் அல்லது இருக்கை தேடு...',
+      );
+  String get fieldSeatNumberLabel => _pick(
+        hi: 'सीट नंबर',
+        en: 'Seat No.',
+        ta: 'இருக்கை எண்',
+      );
+  String get fieldSeatHint => _pick(
+        hi: 'जैसे S-12',
+        en: 'e.g. S-12',
+        ta: 'எ.கா. S-12',
+      );
+  String get fieldShiftLabel => _pick(
+        hi: 'शिफ्ट',
+        en: 'Shift',
+        ta: 'ஷிப்ட்',
+      );
+  String get shiftMorning => _pick(hi: 'सुबह', en: 'Morning', ta: 'காலை');
+  String get shiftEvening => _pick(hi: 'शाम', en: 'Evening', ta: 'மாலை');
+  String get shiftNight => _pick(hi: 'रात', en: 'Night', ta: 'இரவு');
+  String get shiftFullDay => _pick(hi: 'फुल डे', en: 'Full Day', ta: 'முழு நாள்');
+  String get fieldPlanDurationLabel => _pick(
+        hi: 'प्लान अवधि',
+        en: 'Plan Duration',
+        ta: 'திட்ட காலம்',
+      );
+  String get plan1Month => _pick(hi: '1 महीना', en: '1 Mo', ta: '1 மாதம்');
+  String get plan3Months => _pick(hi: '3 महीने', en: '3 Mo', ta: '3 மாதம்');
+  String get plan6Months => _pick(hi: '6 महीने', en: '6 Mo', ta: '6 மாதம்');
+  String get plan12Months => _pick(hi: '1 साल', en: '1 Year', ta: '1 ஆண்டு');
+  String get presentBadge => _pick(hi: 'उपस्थित', en: 'Present', ta: 'வந்தவர்');
+  String get absentBadge => _pick(hi: 'अनुपस्थित', en: 'Absent', ta: 'வராதவர்');
+  String get attendanceTooltip => _pick(
+        hi: 'हाज़िरी लगाएं',
+        en: 'Toggle Attendance',
+        ta: 'வருகைப்பதிவு மாற்று',
+      );
+  String get memberNameLabel => _pick(
+        hi: 'मेंबर का नाम *',
+        en: 'Member Name *',
+        ta: 'உறுப்பினர் பெயர் *',
+      );
+  String get studentNameLabel => _pick(
+        hi: 'स्टूडेंट का नाम *',
+        en: 'Student Name *',
+        ta: 'மாணவர் பெயர் *',
+      );
+  String get joinDateLabel => _pick(
+        hi: 'जॉइनिंग तारीख',
+        en: 'Join Date',
+        ta: 'சேர்ந்த தேதி',
+      );
+  String get monthlyFeeLabel => _pick(
+        hi: 'मासिक फीस (₹) *',
+        en: 'Monthly Fee (₹) *',
+        ta: 'மாதக் கட்டணம் (₹) *',
+      );
+  String get planFeeLabel => _pick(
+        hi: 'प्लान फीस (₹) *',
+        en: 'Plan Fee (₹) *',
+        ta: 'திட்ட கட்டணம் (₹) *',
+      );
+  String get addMemberTitle => _pick(
+        hi: 'नया मेंबर जोड़ें',
+        en: 'Add New Member',
+        ta: 'புதிய உறுப்பினர் சேர்',
+      );
+  String get editMemberTitle => _pick(
+        hi: 'मेंबर अपडेट करें',
+        en: 'Edit Member',
+        ta: 'உறுப்பினரைத் திருத்து',
+      );
+  String get addStudentTitle => _pick(
+        hi: 'नया स्टूडेंट जोड़ें',
+        en: 'Add New Student',
+        ta: 'புதிய மாணவர் சேர்',
+      );
+  String get editStudentTitle => _pick(
+        hi: 'स्टूडेंट अपडेट करें',
+        en: 'Edit Student',
+        ta: 'மாணவரைத் திருத்து',
+      );
+  String get shiftDisplayLabel => _pick(hi: 'शिफ्ट', en: 'Shift', ta: 'ஷிப்ட்');
+  String shiftLocalized(String key) {
+    switch (key) {
+      case 'morning':
+        return shiftMorning;
+      case 'evening':
+        return shiftEvening;
+      case 'night':
+        return shiftNight;
+      case 'full_day':
+        return shiftFullDay;
+      default:
+        return '';
+    }
+  }
+
+  String planLocalized(String key) {
+    switch (key) {
+      case '1M':
+        return plan1Month;
+      case '3M':
+        return plan3Months;
+      case '6M':
+        return plan6Months;
+      case '12M':
+        return plan12Months;
+      default:
+        return '';
+    }
+  }
+
+  // ==================== Settings Screen ====================
+  String get settingsTitle => _pick(
+        hi: 'सेटिंग्स',
+        en: 'Settings',
+        ta: 'அமைப்புகள்',
+      );
+  String get settingsTooltip => _pick(
+        hi: 'सेटिंग्स खोलें',
+        en: 'Open Settings',
+        ta: 'அமைப்புகளைத் திற',
+      );
+  String get sectionBusinessProfile => _pick(
+        hi: 'बिज़नेस प्रोफ़ाइल',
+        en: 'Business Profile',
+        ta: 'வணிகச் சுயவிவரம்',
+      );
+  String get activeBusinessLabel => _pick(
+        hi: 'अभी चालू बिज़नेस',
+        en: 'Active Business',
+        ta: 'தற்போதைய வணிகம்',
+      );
+  String get changeBusinessBtn => _pick(
+        hi: 'बिज़नेस बदलें',
+        en: 'Change Business',
+        ta: 'வணிகத்தை மாற்று',
+      );
+  String get sectionLanguage => _pick(
+        hi: 'भाषा चुनें',
+        en: 'Language',
+        ta: 'மொழி',
+      );
+  String get sectionAppearance => _pick(
+        hi: 'थीम (डार्क / लाइट)',
+        en: 'Appearance',
+        ta: 'தோற்றம் (தீம்)',
+      );
+  String get lightModeLabel => _pick(
+        hi: 'लाइट मोड',
+        en: 'Light Mode',
+        ta: 'லைட் மோட்',
+      );
+  String get darkModeLabel => _pick(
+        hi: 'डार्क मोड',
+        en: 'Dark Mode',
+        ta: 'டார்க் மோட்',
+      );
+  String get sectionAccount => _pick(
+        hi: 'अकाउंट',
+        en: 'Account',
+        ta: 'கணக்கு',
+      );
+
+  // ==================== Mode-specific Form Buttons & Sections ====================
+  String get addMemberSubmitButton => _pick(
+        hi: 'मेंबर जोड़ें',
+        en: 'Add Member',
+        ta: 'உறுப்பினர் சேர்',
+      );
+  String get addStudentSubmitButton => _pick(
+        hi: 'स्टूडेंट जोड़ें',
+        en: 'Add Student',
+        ta: 'மாணவர் சேர்',
+      );
+  String get sectionMemberPlanDetails => _pick(
+        hi: 'मेंबर, प्लान और शिफ्ट',
+        en: 'Member, Plan & Shift',
+        ta: 'உறுப்பினர், திட்டம் & ஷிப்ட்',
+      );
+  String get sectionStudentSeatDetails => _pick(
+        hi: 'स्टूडेंट, सीट और शिफ्ट',
+        en: 'Student, Seat & Shift',
+        ta: 'மாணவர், இருக்கை & ஷிப்ட்',
+      );
+  String get sectionFeeCalc => _pick(
+        hi: 'फीस और भुगतान हिसाब',
+        en: 'Fee & Payment Calculation',
+        ta: 'கட்டணம் & செலுத்தும் கணக்கு',
+      );
+  String get memberAddedSnack => _pick(
+        hi: 'मेंबर जुड़ गया!',
+        en: 'Member added!',
+        ta: 'உறுப்பினர் சேர்க்கப்பட்டார்!',
+      );
+  String get memberUpdatedSnack => _pick(
+        hi: 'मेंबर अपडेट हो गया!',
+        en: 'Member updated!',
+        ta: 'உறுப்பினர் புதுப்பிக்கப்பட்டார்!',
+      );
+  String get studentAddedSnack => _pick(
+        hi: 'स्टूडेंट जुड़ गया!',
+        en: 'Student added!',
+        ta: 'மாணவர் சேர்க்கப்பட்டார்!',
+      );
+  String get studentUpdatedSnack => _pick(
+        hi: 'स्टूडेंट अपडेट हो गया!',
+        en: 'Student updated!',
+        ta: 'மாணவர் புதுப்பிக்கப்பட்டார்!',
+      );
+  String get addMemberSubtitle => _pick(
+        hi: 'प्लान चुनें और मेंबर जोड़ें',
+        en: 'Select plan & add gym member',
+        ta: 'திட்டத்தைத் தேர்ந்து உறுப்பினரைச் சேர்க்கவும்',
+      );
+  String get editMemberSubtitle => _pick(
+        hi: 'मेंबर की जानकारी अपडेट करें',
+        en: 'Update member details',
+        ta: 'உறுப்பினர் விவரங்களைப் புதுப்பிக்கவும்',
+      );
+  String get addStudentSubtitle => _pick(
+        hi: 'सीट व शिफ्ट चुनें और स्टूडेंट जोड़ें',
+        en: 'Select seat, shift & add student',
+        ta: 'இருக்கை, ஷிப்ட் தேர்ந்து மாணவரைச் சேர்க்கவும்',
+      );
+  String get editStudentSubtitle => _pick(
+        hi: 'स्टूडेंट की जानकारी अपडेट करें',
+        en: 'Update student details',
+        ta: 'மாணவர் விவரங்களைப் புதுப்பிக்கவும்',
+      );
+
+  // ==================== Library Custom Slots & 3-State Attendance ====================
+  String get fieldSlotHoursLabel => _pick(
+        hi: 'घंटे (Hours)',
+        en: 'Hours / Day',
+        ta: 'மணிநேரம்',
+      );
+  String get fieldSlotHoursHint => _pick(
+        hi: 'जैसे 6',
+        en: 'e.g. 6',
+        ta: 'எ.கா. 6',
+      );
+  String get fieldSlotTimingLabel => _pick(
+        hi: 'समय (Timing)',
+        en: 'Slot Timing',
+        ta: 'நேரம்',
+      );
+  String get fieldSlotTimingHint => _pick(
+        hi: 'जैसे 10 PM - 4 AM',
+        en: 'e.g. 10 PM - 4 AM',
+        ta: 'எ.கா. 10 PM - 4 AM',
+      );
+  String hoursShort(String h) => _pick(
+        hi: '$h घंटे',
+        en: '$h hrs',
+        ta: '$h மணி',
+      );
+  String get fullDayBadge => _pick(hi: 'फुल डे', en: 'Full Day', ta: 'முழு நாள்');
+  String get halfDayBadge => _pick(hi: 'हाफ डे', en: 'Half Day', ta: 'அரை நாள்');
+  String daysLoggedLabel(String d) => _pick(
+        hi: '$d दिन',
+        en: '$d days',
+        ta: '$d நாள்',
+      );
+
+  // ==================== Civil / Labour Mode ====================
+  String get businessLabourTitle => _pick(
+        hi: 'सिविल / लेबर ठेकेदार',
+        en: 'Civil / Labour Manager',
+        ta: 'கட்டுமானம் / தொழிலாளர்',
+      );
+  String get businessLabourDesc => _pick(
+        hi: 'मिस्त्री/लेबर, डेली रेट, फुल/हाफ हाज़िरी और एडवांस हिसाब',
+        en: 'Workers, daily wage, full/half hajri & advance balance',
+        ta: 'தொழிலாளர், தினசரி கூலி, வருகை & முன்பணம் கணக்கு',
+      );
+  String get labourManagerSubtitle => _pick(
+        hi: 'लेबर मैनेजर',
+        en: 'Labour Manager',
+        ta: 'தொழிலாளர் மேலாளர்',
+      );
+  String get newLabourFab => _pick(
+        hi: 'नया लेबर',
+        en: 'New Worker',
+        ta: 'புதிய தொழிலாளர்',
+      );
+  String get labourListTitle => _pick(
+        hi: 'लेबर सूची',
+        en: 'Workers List',
+        ta: 'தொழிலாளர் பட்டியல்',
+      );
+  String get searchLabourHint => _pick(
+        hi: 'नाम, मोबाइल या काम खोजें...',
+        en: 'Search name, phone or role...',
+        ta: 'பெயர், மொபைல் அல்லது பணி தேடு...',
+      );
+  String get addLabourTitle => _pick(
+        hi: 'नया लेबर जोड़ें',
+        en: 'Add New Worker',
+        ta: 'புதிய தொழிலாளர் சேர்',
+      );
+  String get editLabourTitle => _pick(
+        hi: 'लेबर अपडेट करें',
+        en: 'Edit Worker',
+        ta: 'தொழிலாளர் திருத்து',
+      );
+  String get addLabourSubtitle => _pick(
+        hi: 'काम व डेली रेट डालें',
+        en: 'Enter role & daily wage rate',
+        ta: 'பணி & தினசரி கூலி இடவும்',
+      );
+  String get editLabourSubtitle => _pick(
+        hi: 'लेबर की जानकारी अपडेट करें',
+        en: 'Update worker details',
+        ta: 'தொழிலாளர் விவரங்களைப் புதுப்பி',
+      );
+  String get addLabourSubmitButton => _pick(
+        hi: 'लेबर जोड़ें',
+        en: 'Add Worker',
+        ta: 'தொழிலாளர் சேர்',
+      );
+  String get labourNameLabel => _pick(
+        hi: 'लेबर का नाम *',
+        en: 'Worker Name *',
+        ta: 'தொழிலாளர் பெயர் *',
+      );
+  String get workerRoleLabel => _pick(
+        hi: 'काम / भूमिका',
+        en: 'Work / Role',
+        ta: 'பணி / வகை',
+      );
+  String get dailyRateLabel => _pick(
+        hi: 'दिहाड़ी रेट (₹/दिन) *',
+        en: 'Daily Wage (₹/day) *',
+        ta: 'தினசரி கூலி (₹/நாள்) *',
+      );
+  String get advanceGivenLabel => _pick(
+        hi: 'एडवांस / खर्ची दी (₹)',
+        en: 'Advance Paid (₹)',
+        ta: 'முன்பணம் (₹)',
+      );
+  String get sectionLabourDetails => _pick(
+        hi: 'लेबर व काम का विवरण',
+        en: 'Worker & Role Details',
+        ta: 'தொழிலாளர் & பணி விவரம்',
+      );
+  String get sectionWageAdvance => _pick(
+        hi: 'दिहाड़ी रेट और एडवांस',
+        en: 'Daily Wage & Advance',
+        ta: 'தினசரி கூலி & முன்பணம்',
+      );
+  String get labourAddedSnack => _pick(
+        hi: 'लेबर जुड़ गया!',
+        en: 'Worker added!',
+        ta: 'தொழிலாளர் சேர்க்கப்பட்டார்!',
+      );
+  String get labourUpdatedSnack => _pick(
+        hi: 'लेबर अपडेट हो गया!',
+        en: 'Worker updated!',
+        ta: 'தொழிலாளர் புதுப்பிக்கப்பட்டார்!',
+      );
+  String get roleMistri => _pick(hi: 'मिस्त्री', en: 'Mistri', ta: 'மேஸ்திரி');
+  String get roleHelper => _pick(hi: 'हेल्पर', en: 'Helper', ta: 'உதவியாளர்');
+  String get roleElectrician => _pick(hi: 'इलेक्ट्रीशियन', en: 'Electrician', ta: 'மின்சாரம்');
+  String get rolePainter => _pick(hi: 'पेंटर', en: 'Painter', ta: 'பெயிண்டர்');
+  String roleLocalized(String key) {
+    switch (key) {
+      case 'mistri':
+        return roleMistri;
+      case 'helper':
+        return roleHelper;
+      case 'electrician':
+        return roleElectrician;
+      case 'painter':
+        return rolePainter;
+      default:
+        return key;
+    }
+  }
+  String get metricTotalAdvanceTitle => _pick(
+        hi: 'कुल एडवांस दिया',
+        en: 'Total Advance Given',
+        ta: 'மொத்த முன்பணம்',
+      );
+  String get metricTotalPayableTitle => _pick(
+        hi: 'कुल देना बाकी',
+        en: 'Total Balance Payable',
+        ta: 'மொத்த நிலுவை',
+      );
+  String labourSummary(double days, double earned, double adv) => _pick(
+        hi: '${days.toStringAsFixed(1)} दिन • कमाई ₹${earned.toStringAsFixed(0)} • एडवांस ₹${adv.toStringAsFixed(0)}',
+        en: '${days.toStringAsFixed(1)} days • Earned ₹${earned.toStringAsFixed(0)} • Adv ₹${adv.toStringAsFixed(0)}',
+        ta: '${days.toStringAsFixed(1)} நாள் • சம்பளம் ₹${earned.toStringAsFixed(0)} • முன் ₹${adv.toStringAsFixed(0)}',
+      );
+  String perDayBadge(double rate) => _pick(
+        hi: '₹${rate.toStringAsFixed(0)}/दिन',
+        en: '₹${rate.toStringAsFixed(0)}/day',
+        ta: '₹${rate.toStringAsFixed(0)}/நாள்',
+      );
 }

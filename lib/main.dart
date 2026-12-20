@@ -9,6 +9,8 @@ import 'core/theme/app_theme.dart';
 import 'core/theme/bloc/theme_bloc.dart';
 import 'features/access/data/repositories/device_access_repository.dart';
 import 'features/access/presentation/bloc/access_bloc.dart';
+import 'features/business/data/repositories/business_repository.dart';
+import 'features/business/presentation/bloc/business_bloc.dart';
 import 'features/auth/data/repositories/auth_repository.dart';
 import 'features/auth/presentation/bloc/auth_bloc.dart';
 import 'features/auth/presentation/bloc/auth_event.dart';
@@ -47,6 +49,7 @@ Future<void> main() async {
   final roomRepository = RoomRepository();
   final tenantRepository = TenantRepository();
   final accessRepository = DeviceAccessRepository();
+  final businessRepository = BusinessRepository();
 
   runApp(
     MultiRepositoryProvider(
@@ -55,6 +58,7 @@ Future<void> main() async {
         RepositoryProvider.value(value: roomRepository),
         RepositoryProvider.value(value: tenantRepository),
         RepositoryProvider.value(value: accessRepository),
+        RepositoryProvider.value(value: businessRepository),
       ],
       child: MultiBlocProvider(
         providers: [
@@ -69,6 +73,9 @@ Future<void> main() async {
           ),
           BlocProvider<AccessBloc>(
             create: (_) => AccessBloc(repository: accessRepository),
+          ),
+          BlocProvider<BusinessBloc>(
+            create: (_) => BusinessBloc(repository: businessRepository),
           ),
           BlocProvider<RoomBloc>(
             create: (_) => RoomBloc(roomRepository: roomRepository)..add(LoadRooms()),

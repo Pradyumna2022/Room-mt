@@ -1,10 +1,12 @@
 import 'dart:math' as math;
 import 'dart:ui';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:rentmt/core/localization/bloc/language_bloc.dart';
 import 'package:rentmt/features/access/presentation/widgets/access_gate.dart';
 import 'package:rentmt/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:rentmt/features/auth/presentation/bloc/auth_event.dart';
 import 'package:rentmt/features/auth/presentation/bloc/auth_state.dart';
 import 'login_screen.dart';
 
@@ -140,9 +142,20 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
   }
 
   void _navigateNext() {
-    final authState = context.read<AuthBloc>().state;
+    final authBloc = context.read<AuthBloc>();
+    final authState = authBloc.state;
+    final currentUser = FirebaseAuth.instance.currentUser;
+
+    final bool isLoggedIn = authState is Authenticated ||
+        ((authState is AuthInitial || authState is AuthLoading) &&
+            currentUser != null);
+
+    if (isLoggedIn && authState is! Authenticated && currentUser != null) {
+      authBloc.add(AuthUserChanged(currentUser));
+    }
+
     final Widget destination =
-        authState is Authenticated ? const AccessGate() : const LoginScreen();
+        isLoggedIn ? const AccessGate() : const LoginScreen();
 
     Navigator.pushReplacement(
       context,

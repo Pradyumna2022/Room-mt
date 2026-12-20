@@ -49,10 +49,13 @@ class _AccessLockedScreenState extends State<AccessLockedScreen> {
     return BlocConsumer<AccessBloc, AccessState>(
       listener: (context, state) {
         if (state is AccessResolved && state.requestError != null) {
+          final err = state.requestError!;
+          final baseMsg = context.readL10n.activationRequestFailed;
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(context.readL10n.activationRequestFailed),
+              content: Text('$baseMsg\n($err)'),
               behavior: SnackBarBehavior.floating,
+              duration: const Duration(seconds: 6),
               backgroundColor: AppColors.danger,
             ),
           );
