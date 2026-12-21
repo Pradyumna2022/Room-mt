@@ -11,6 +11,7 @@ import 'package:rentmt/core/theme/app_theme_palette.dart';
 import 'package:rentmt/core/utils/billing_cycle_helper.dart';
 import 'package:rentmt/features/settings/presentation/screens/settings_screen.dart';
 import 'package:rentmt/features/dashboard/presentation/widgets/premium_dashboard_app_bar.dart';
+import 'package:rentmt/features/attendance/presentation/screens/attendance_history_screen.dart';
 import 'package:rentmt/features/access/data/models/device_access_model.dart';
 import 'package:rentmt/features/access/presentation/bloc/access_bloc.dart';
 import 'package:rentmt/features/access/presentation/bloc/access_state.dart';
@@ -100,6 +101,13 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     return all.where((t) => t.businessType == type.storageKey).toList();
   }
 
+  void _setAttendance(BuildContext context, TenantModel item, String status) {
+    HapticFeedback.selectionClick();
+    context.read<TenantBloc>().add(
+          UpdateTenantEvent(item.withAttendanceToday(status)),
+        );
+  }
+
   void _toggleAttendance(BuildContext context, TenantModel item) {
     final current = item.todayAttendance;
     final nextStatus = current == 'absent'
@@ -107,9 +115,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
         : current == 'full'
             ? 'half'
             : 'absent';
-    context.read<TenantBloc>().add(
-          UpdateTenantEvent(item.withAttendanceToday(nextStatus)),
-        );
+    _setAttendance(context, item, nextStatus);
   }
 
   @override
@@ -151,20 +157,48 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
           );
         },
       ),
-      floatingActionButton: _CushionedAddTenantFab(
-        label: businessType == BusinessType.gym
-            ? l10n.newMemberFab
-            : businessType == BusinessType.library
-                ? l10n.newStudentFab
-                : businessType == BusinessType.labour
-                    ? l10n.newLabourFab
-                    : l10n.newTenantFab,
-        onPressed: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => const AddEditTenantScreen()),
-          );
-        },
+      floatingActionButton: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(18),
+          boxShadow: [
+            BoxShadow(
+              color: businessType.accentColor.withValues(alpha: 0.36),
+              blurRadius: 14,
+              offset: const Offset(0, 6),
+            ),
+          ],
+        ),
+        child: FloatingActionButton.extended(
+          elevation: 0,
+          highlightElevation: 2,
+          backgroundColor: businessType.accentColor,
+          foregroundColor: Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+          ),
+          icon: const Icon(Icons.person_add_alt_1_rounded, size: 22),
+          label: Text(
+            businessType == BusinessType.gym
+                ? l10n.newMemberFab
+                : businessType == BusinessType.library
+                    ? l10n.newStudentFab
+                    : businessType == BusinessType.labour
+                        ? l10n.newLabourFab
+                        : l10n.newTenantFab,
+            style: const TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 0.1,
+            ),
+          ),
+          onPressed: () {
+            HapticFeedback.lightImpact();
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const AddEditTenantScreen()),
+            );
+          },
+        ),
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 16.0),
@@ -494,30 +528,51 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
           return expiry == CycleExpiryStatus.endingSoon ||
               expiry == CycleExpiryStatus.expired;
         }).length;
+        final presentCount =
+            tenants.where((t) => t.todayAttendance == 'full').length;
+        final halfCount =
+            tenants.where((t) => t.todayAttendance == 'half').length;
+        final absentCount =
+            tenants.where((t) => t.todayAttendance == 'absent').length;
 
         final l10n = context.l10n;
-        final filters = [
-          {
-            'key': 'All',
-            'label': l10n.filterAll(allCount),
-            'icon': Icons.people_alt_rounded,
-          },
-          {
-            'key': 'Paid This Month',
-            'label': l10n.filterFullPaid(fullPaidCount),
-            'icon': Icons.check_circle_rounded,
-          },
-          {
-            'key': 'Pending',
-            'label': l10n.filterPending(pendingCount),
-            'icon': Icons.pending_actions_rounded,
-          },
-          {
-            'key': 'Due 30d',
-            'label': l10n.filterDueSoon(dueSoonCount),
-            'icon': Icons.alarm_rounded,
-          },
-        ];
+        final accent = businessType.accentColor;
+
+        final List<Map<String, Object>> filters;
+        switch (businessType) {
+          case BusinessType.library:
+            filters = [
+              {'key': 'All', 'label': l10n.filterAll(allCount), 'icon': Icons.people_alt_rounded},
+              {'key': 'Present', 'label': l10n.filterPresent(presentCount), 'icon': Icons.check_circle_rounded},
+              {'key': 'Absent', 'label': l10n.filterAbsent(absentCount), 'icon': Icons.cancel_rounded},
+              {'key': 'Pending', 'label': l10n.filterPendingFee(pendingCount), 'icon': Icons.pending_actions_rounded},
+            ];
+            break;
+          case BusinessType.gym:
+            filters = [
+              {'key': 'All', 'label': l10n.filterAll(allCount), 'icon': Icons.people_alt_rounded},
+              {'key': 'Present', 'label': l10n.filterPresent(presentCount), 'icon': Icons.check_circle_rounded},
+              {'key': 'Pending', 'label': l10n.filterPendingFee(pendingCount), 'icon': Icons.pending_actions_rounded},
+              {'key': 'Due 30d', 'label': l10n.filterExpiring(dueSoonCount), 'icon': Icons.alarm_rounded},
+            ];
+            break;
+          case BusinessType.labour:
+            filters = [
+              {'key': 'All', 'label': l10n.filterAll(allCount), 'icon': Icons.engineering_rounded},
+              {'key': 'Present', 'label': l10n.filterFullDay(presentCount), 'icon': Icons.check_circle_rounded},
+              {'key': 'Half Day', 'label': l10n.filterHalfDay(halfCount), 'icon': Icons.timelapse_rounded},
+              {'key': 'Absent', 'label': l10n.filterAbsent(absentCount), 'icon': Icons.cancel_rounded},
+            ];
+            break;
+          case BusinessType.roomPg:
+            filters = [
+              {'key': 'All', 'label': l10n.filterAll(allCount), 'icon': Icons.people_alt_rounded},
+              {'key': 'Paid This Month', 'label': l10n.filterFullPaid(fullPaidCount), 'icon': Icons.check_circle_rounded},
+              {'key': 'Pending', 'label': l10n.filterPending(pendingCount), 'icon': Icons.pending_actions_rounded},
+              {'key': 'Due 30d', 'label': l10n.filterDueSoon(dueSoonCount), 'icon': Icons.alarm_rounded},
+            ];
+            break;
+        }
 
         Widget buildFilterPill(Map<String, Object> f) {
           final p = context.palette;
@@ -536,16 +591,16 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                 duration: const Duration(milliseconds: 200),
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
                 decoration: BoxDecoration(
-                  color: isSelected ? AppColors.primary : p.surface,
+                  color: isSelected ? accent : p.surface,
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
-                    color: isSelected ? AppColors.primary : p.border,
+                    color: isSelected ? accent : p.border,
                     width: isSelected ? 1.5 : 1.1,
                   ),
                   boxShadow: isSelected
                       ? [
                           BoxShadow(
-                            color: AppColors.primary.withValues(alpha: 0.25),
+                            color: accent.withValues(alpha: 0.28),
                             blurRadius: 8,
                             offset: const Offset(0, 3),
                           ),
@@ -1111,11 +1166,20 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                 t.shift.toLowerCase().contains(_searchQuery);
           }).toList();
 
-          // 2. Focused Filter Tabs
+          // 2. Focused Mode-Specific Filter Tabs
           if (_selectedFilter == 'Paid This Month') {
             filtered = filtered.where(_isFullPaid).toList();
           } else if (_selectedFilter == 'Pending') {
             filtered = filtered.where((t) => !_isFullPaid(t)).toList();
+          } else if (_selectedFilter == 'Present') {
+            filtered =
+                filtered.where((t) => t.todayAttendance == 'full').toList();
+          } else if (_selectedFilter == 'Half Day') {
+            filtered =
+                filtered.where((t) => t.todayAttendance == 'half').toList();
+          } else if (_selectedFilter == 'Absent') {
+            filtered =
+                filtered.where((t) => t.todayAttendance == 'absent').toList();
           } else if (_selectedFilter == 'Due 30d') {
             filtered = filtered.where((t) {
               final expiry = BillingCycleHelper.getCycleExpiryStatus(t.nextDueDate);
@@ -1140,7 +1204,13 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                   const SizedBox(height: 10),
                   Text(
                     _searchQuery.isEmpty && _selectedFilter == 'All'
-                        ? context.l10n.noTenantsAdded
+                        ? (businessType == BusinessType.gym
+                            ? context.l10n.noMembersAdded
+                            : businessType == BusinessType.library
+                                ? context.l10n.noStudentsAdded
+                                : businessType == BusinessType.labour
+                                    ? context.l10n.noLabourAdded
+                                    : context.l10n.noTenantsAdded)
                         : context.l10n.noMatchingTenants,
                     style: TextStyle(
                       fontWeight: FontWeight.bold,
@@ -1160,10 +1230,10 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                     const SizedBox(height: 16),
                     ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primary,
+                        backgroundColor: businessType.accentColor,
                         foregroundColor: Colors.white,
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
+                          borderRadius: BorderRadius.circular(12),
                         ),
                       ),
                       onPressed: () {
@@ -1172,8 +1242,17 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                           MaterialPageRoute(builder: (_) => const AddEditTenantScreen()),
                         );
                       },
-                      icon: const Icon(Icons.person_add, size: 16),
-                      label: Text(context.l10n.addFirstTenant),
+                      icon: const Icon(Icons.person_add, size: 17),
+                      label: Text(
+                        businessType == BusinessType.gym
+                            ? context.l10n.addFirstMember
+                            : businessType == BusinessType.library
+                                ? context.l10n.addFirstStudent
+                                : businessType == BusinessType.labour
+                                    ? context.l10n.addFirstLabour
+                                    : context.l10n.addFirstTenant,
+                        style: const TextStyle(fontWeight: FontWeight.bold),
+                      ),
                     ),
                   ],
                 ],
@@ -1354,12 +1433,27 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
           ),
         ],
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(15.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // 1. Header Row: Cushioned Avatar + Name + Room Pill + Status Pill
+      child: InkWell(
+        borderRadius: BorderRadius.circular(24),
+        onTap: _currentBusinessType(context) == BusinessType.roomPg
+            ? null
+            : () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => AttendanceHistoryScreen(
+                      tenantId: kirayedar.id,
+                      businessType: _currentBusinessType(context),
+                    ),
+                  ),
+                );
+              },
+        child: Padding(
+          padding: const EdgeInsets.all(15.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // 1. Header Row: Cushioned Avatar + Name + Room Pill + Status Pill
             Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
@@ -1799,66 +1893,173 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
             ),
             const SizedBox(height: 14),
 
-            // 3. Tactile Cushioned Action Row: [+ Paise Jodein (only if due)], [Edit], [Delete]
+            // 3. Single Compact Action Row: [+ Paise (if due)], [Present / Absent], [Edit], [Delete]
             Row(
-              mainAxisAlignment: due > 0
-                  ? MainAxisAlignment.spaceBetween
-                  : MainAxisAlignment.end,
               children: [
                 if (due > 0)
-                  Container(
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFF10B981), Color(0xFF059669)],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                      borderRadius: BorderRadius.circular(13),
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppColors.success.withValues(alpha: 0.34),
-                          blurRadius: 10,
-                          offset: const Offset(2, 4),
+                  Flexible(
+                    child: Container(
+                      margin: const EdgeInsets.only(right: 8),
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFF10B981), Color(0xFF059669)],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
                         ),
-                      ],
-                    ),
-                    child: ElevatedButton.icon(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.transparent,
-                        shadowColor: Colors.transparent,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 15,
-                          vertical: 10,
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(13),
-                        ),
+                        borderRadius: BorderRadius.circular(13),
+                        boxShadow: [
+                          BoxShadow(
+                            color: AppColors.success.withValues(alpha: 0.34),
+                            blurRadius: 10,
+                            offset: const Offset(2, 4),
+                          ),
+                        ],
                       ),
-                      icon: const Icon(
-                        Icons.add_circle_outline_rounded,
-                        size: 17,
-                      ),
-                      label: Text(
-                        l10n.addMoneyButton,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 12.5,
+                      child: ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.transparent,
+                          shadowColor: Colors.transparent,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 11,
+                            vertical: 10,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(13),
+                          ),
                         ),
+                        icon: const Icon(
+                          Icons.add_circle_outline_rounded,
+                          size: 16,
+                        ),
+                        label: Text(
+                          l10n.addMoneyButton,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 12,
+                          ),
+                        ),
+                        onPressed: () {
+                          showDialog(
+                            context: context,
+                            builder: (_) =>
+                                CollectRentDialog(tenant: kirayedar),
+                          );
+                        },
                       ),
-                      onPressed: () {
-                        showDialog(
-                          context: context,
-                          builder: (_) => CollectRentDialog(tenant: kirayedar),
-                        );
-                      },
                     ),
                   ),
-
+                const Spacer(),
                 Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    if (_currentBusinessType(context) !=
-                        BusinessType.roomPg) ...[
+                    if (_currentBusinessType(context) == BusinessType.library ||
+                        _currentBusinessType(context) == BusinessType.gym) ...[
+                      Tooltip(
+                        message: l10n.presentBadge,
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(11),
+                          onTap: () =>
+                              _setAttendance(context, kirayedar, 'full'),
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 160),
+                            margin: const EdgeInsets.only(right: 6),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 9,
+                              vertical: 8,
+                            ),
+                            decoration: BoxDecoration(
+                              color: kirayedar.todayAttendance == 'full'
+                                  ? AppColors.success
+                                  : p.surfaceMuted,
+                              borderRadius: BorderRadius.circular(11),
+                              border: Border.all(
+                                color: kirayedar.todayAttendance == 'full'
+                                    ? AppColors.success
+                                    : p.border,
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.check_rounded,
+                                  size: 15,
+                                  color: kirayedar.todayAttendance == 'full'
+                                      ? Colors.white
+                                      : p.textSecondary,
+                                ),
+                                const SizedBox(width: 2),
+                                Text(
+                                  'P',
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w900,
+                                    color: kirayedar.todayAttendance == 'full'
+                                        ? Colors.white
+                                        : p.textPrimary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                      Tooltip(
+                        message: l10n.absentBadge,
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(11),
+                          onTap: () =>
+                              _setAttendance(context, kirayedar, 'absent'),
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 160),
+                            margin: const EdgeInsets.only(right: 8),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 9,
+                              vertical: 8,
+                            ),
+                            decoration: BoxDecoration(
+                              color: kirayedar.todayAttendance == 'absent'
+                                  ? AppColors.danger
+                                  : p.surfaceMuted,
+                              borderRadius: BorderRadius.circular(11),
+                              border: Border.all(
+                                color: kirayedar.todayAttendance == 'absent'
+                                    ? AppColors.danger
+                                    : p.border,
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.close_rounded,
+                                  size: 15,
+                                  color: kirayedar.todayAttendance == 'absent'
+                                      ? Colors.white
+                                      : p.textSecondary,
+                                ),
+                                const SizedBox(width: 2),
+                                Text(
+                                  'A',
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w900,
+                                    color: kirayedar.todayAttendance == 'absent'
+                                        ? Colors.white
+                                        : p.textPrimary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                    if (_currentBusinessType(context) ==
+                        BusinessType.labour) ...[
                       Tooltip(
                         message: l10n.attendanceTooltip,
                         child: InkWell(
@@ -2011,6 +2212,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
             ),
           ],
         ),
+      ),
       ),
     );
   }

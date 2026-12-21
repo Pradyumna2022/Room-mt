@@ -8,6 +8,8 @@ import 'package:rentmt/features/access/presentation/widgets/access_gate.dart';
 import 'package:rentmt/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:rentmt/features/auth/presentation/bloc/auth_event.dart';
 import 'package:rentmt/features/auth/presentation/bloc/auth_state.dart';
+import 'package:rentmt/features/business/data/repositories/business_repository.dart';
+import 'package:rentmt/features/onboarding/presentation/screens/language_onboarding_screen.dart';
 import 'login_screen.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -141,7 +143,7 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
     });
   }
 
-  void _navigateNext() {
+  Future<void> _navigateNext() async {
     final authBloc = context.read<AuthBloc>();
     final authState = authBloc.state;
     final currentUser = FirebaseAuth.instance.currentUser;
@@ -154,9 +156,17 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
       authBloc.add(AuthUserChanged(currentUser));
     }
 
-    final Widget destination =
-        isLoggedIn ? const AccessGate() : const LoginScreen();
+    final Widget destination;
+    if (isLoggedIn) {
+      destination = const AccessGate();
+    } else {
+      final onboardingDone = await BusinessRepository.isOnboardingDone();
+      destination = onboardingDone
+          ? const LoginScreen()
+          : const LanguageOnboardingScreen();
+    }
 
+    if (!mounted) return;
     Navigator.pushReplacement(
       context,
       PageRouteBuilder(
@@ -350,7 +360,7 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
                                     end: Alignment.bottomRight,
                                   ).createShader(bounds),
                                   child: const Text(
-                                    'RoomP',
+                                    'ManageX',
                                     style: TextStyle(
                                       fontSize: 44,
                                       fontWeight: FontWeight.w900,

@@ -115,7 +115,7 @@ class _SettingsScreenState extends State<SettingsScreen>
     final displayName =
         (user?.displayName != null && user!.displayName!.isNotEmpty)
             ? user.displayName!
-            : 'RoomP User';
+            : 'ManageX User';
     final email = user?.email ?? '';
 
     final businessState = context.watch<BusinessBloc>().state;

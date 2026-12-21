@@ -5,13 +5,20 @@ import 'package:rentmt/core/localization/bloc/language_bloc.dart';
 import 'package:rentmt/core/localization/widgets/language_switcher_button.dart';
 import 'package:rentmt/core/theme/app_theme_palette.dart';
 import 'package:rentmt/core/theme/widgets/theme_toggle_button.dart';
+import 'package:rentmt/features/auth/presentation/screens/login_screen.dart';
 import '../../data/models/business_type.dart';
+import '../../data/repositories/business_repository.dart';
 import '../bloc/business_bloc.dart';
 
 class BusinessSelectionScreen extends StatefulWidget {
   final BusinessType? previousType;
+  final bool isOnboarding;
 
-  const BusinessSelectionScreen({super.key, this.previousType});
+  const BusinessSelectionScreen({
+    super.key,
+    this.previousType,
+    this.isOnboarding = false,
+  });
 
   @override
   State<BusinessSelectionScreen> createState() =>
@@ -71,12 +78,18 @@ class _BusinessSelectionScreenState extends State<BusinessSelectionScreen> {
               padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
               child: Row(
                 children: [
-                  if (widget.previousType != null)
+                  if (widget.previousType != null || widget.isOnboarding)
                     InkWell(
                       borderRadius: BorderRadius.circular(12),
-                      onTap: () => context
-                          .read<BusinessBloc>()
-                          .add(CancelBusinessSwitchEvent(widget.previousType!)),
+                      onTap: () {
+                        if (widget.isOnboarding) {
+                          Navigator.pop(context);
+                        } else {
+                          context.read<BusinessBloc>().add(
+                                CancelBusinessSwitchEvent(widget.previousType!),
+                              );
+                        }
+                      },
                       child: Container(
                         padding: const EdgeInsets.all(8),
                         decoration: BoxDecoration(
@@ -102,7 +115,7 @@ class _BusinessSelectionScreenState extends State<BusinessSelectionScreen> {
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: const Text(
-                        'RoomP',
+                        'ManageX',
                         style: TextStyle(
                           color: Colors.white,
                           fontSize: 13,
@@ -168,10 +181,21 @@ class _BusinessSelectionScreenState extends State<BusinessSelectionScreen> {
                       borderRadius: BorderRadius.circular(16),
                     ),
                   ),
-                  onPressed: () {
-                    context
-                        .read<BusinessBloc>()
-                        .add(SelectBusinessTypeEvent(_selectedType));
+                  onPressed: () async {
+                    if (widget.isOnboarding) {
+                      await BusinessRepository()
+                          .savePendingOnboardingBusiness(_selectedType);
+                      if (!context.mounted) return;
+                      Navigator.pushAndRemoveUntil(
+                        context,
+                        MaterialPageRoute(builder: (_) => const LoginScreen()),
+                        (route) => false,
+                      );
+                    } else {
+                      context
+                          .read<BusinessBloc>()
+                          .add(SelectBusinessTypeEvent(_selectedType));
+                    }
                   },
                   icon: const Icon(Icons.arrow_forward_rounded, size: 20),
                   label: Text(

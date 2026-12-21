@@ -5,6 +5,8 @@ import '../models/business_type.dart';
 
 class BusinessRepository {
   static const String _prefPrefix = 'roomp_business_type_';
+  static const String pendingBusinessKey = 'managex_pending_business_type';
+  static const String onboardingDoneKey = 'managex_onboarding_done';
 
   final FirebaseFirestore _firestore;
   final FirebaseAuth _auth;
@@ -48,10 +50,34 @@ class BusinessRepository {
         return remoteType;
       }
     } catch (_) {
-      // Offline or missing doc — let user select business type cleanly.
+      // Offline or missing doc — check pending onboarding selection below.
+    }
+
+    // Apply pre-login onboarding choice if user just logged in for the first time
+    final pending = BusinessType.fromStorageKey(
+      prefs?.getString(pendingBusinessKey),
+    );
+    if (pending != null) {
+      await saveBusinessType(pending);
+      return pending;
     }
 
     return null;
+  }
+
+  Future<void> savePendingOnboardingBusiness(BusinessType type) async {
+    final prefs = await _safePrefs();
+    await prefs?.setString(pendingBusinessKey, type.storageKey);
+    await prefs?.setBool(onboardingDoneKey, true);
+  }
+
+  static Future<bool> isOnboardingDone() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      return prefs.getBool(onboardingDoneKey) ?? false;
+    } catch (_) {
+      return false;
+    }
   }
 
   Future<void> saveBusinessType(BusinessType type) async {

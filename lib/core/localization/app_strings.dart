@@ -57,36 +57,36 @@ class AppStrings {
 
   // ==================== Splash Screen ====================
   String get splashTagline => _pick(
-        hi: 'किरायेदार और किराये का स्मार्ट रजिस्टर',
-        en: 'Smart Register for Tenants & Rent',
-        ta: 'வாடகை & அறைகளின் ஸ்மார்ட் பதிவேடு',
+        hi: 'PG • जिम • लाइब्रेरी • लेबर का स्मार्ट मैनेजर',
+        en: 'Smart Manager for PG • Gym • Library • Labour',
+        ta: 'PG • ஜிம் • நூலகம் • தொழிலாளர் ஸ்மார்ட் மேலாளர்',
       );
   String get splashPillRooms => _pick(
-        hi: 'कमरे व किरायेदार',
-        en: 'Rooms & Tenants',
-        ta: 'அறை & வாடகையாளர்',
+        hi: 'मल्टी बिज़नेस',
+        en: 'Multi Business',
+        ta: 'பல வணிகம்',
       );
   String get splashPillPaidDue => _pick(
-        hi: 'जमा व बाकी',
-        en: 'Paid & Due',
-        ta: 'செலுத்திய & நிலுவை',
+        hi: 'फीस व हाज़िरी',
+        en: 'Fees & Hajri',
+        ta: 'கட்டணம் & வருகை',
       );
   String get splashPillAlert => _pick(
-        hi: '2-दिन अलर्ट',
-        en: '2-Day Alert',
-        ta: '2-நாள் எச்சரிக்கை',
+        hi: 'ड्यू अलर्ट',
+        en: 'Due Alerts',
+        ta: 'நிலுவை அலர்ட்',
       );
   String get splashOpening => _pick(
-        hi: 'आपका रजिस्टर खुल रहा है',
-        en: 'Opening Your Register',
-        ta: 'உங்கள் பதிவேடு திறக்கிறது',
+        hi: 'ManageX खुल रहा है',
+        en: 'Opening ManageX',
+        ta: 'ManageX திறக்கிறது',
       );
 
   // ==================== Login Screen ====================
   String get smartRoomManagement => _pick(
-        hi: 'स्मार्ट रूम मैनेजमेंट',
-        en: 'Smart Room Management',
-        ta: 'ஸ்மார்ட் அறை மேலாண்மை',
+        hi: 'स्मार्ट मल्टी-बिज़नेस मैनेजमेंट',
+        en: 'Smart Multi-Business Management',
+        ta: 'ஸ்மார்ட் பல-வணிக மேலாண்மை',
       );
   String get loginWithGoogle => _pick(
         hi: 'Google से लॉगिन करें',
@@ -114,9 +114,9 @@ class AppStrings {
         ta: 'நல்வரவு, $name! 🎉',
       );
   String get registerReady => _pick(
-        hi: 'आपका RoomP रजिस्टर तैयार है',
-        en: 'Your RoomP register is ready',
-        ta: 'உங்கள் RoomP பதிவேடு தயாராக உள்ளது',
+        hi: 'आपका ManageX डैशबोर्ड तैयार है',
+        en: 'Your ManageX dashboard is ready',
+        ta: 'உங்கள் ManageX டாஷ்போர்டு தயாராக உள்ளது',
       );
   String loginFailed(String msg) => _pick(
         hi: 'लॉगिन नहीं हो पाया: $msg',
@@ -141,9 +141,9 @@ class AppStrings {
         ta: 'வாருங்கள் மீண்டும் வேலை தொடங்கலாம்!',
       );
   String get logoutSadSubtitle => _pick(
-        hi: 'आपके बिना RoomP अकेला पड़ जाएगा... क्या आप सच में लॉगआउट करना चाहते हैं?',
-        en: 'RoomP will miss you... Are you sure you want to logout?',
-        ta: 'நீங்கள் இல்லாமல் RoomP தனிமையில் இருக்கும்... நிச்சயம் வெளியேற வேண்டுமா?',
+        hi: 'आपके बिना ManageX अकेला पड़ जाएगा... क्या आप सच में लॉगआउट करना चाहते हैं?',
+        en: 'ManageX will miss you... Are you sure you want to logout?',
+        ta: 'நீங்கள் இல்லாமல் ManageX தனிமையில் இருக்கும்... நிச்சயம் வெளியேற வேண்டுமா?',
       );
   String get logoutDataSafeNote => _pick(
         hi: 'आपके सभी किरायेदार व हिसाब सुरक्षित रहेंगे',
@@ -1379,4 +1379,71 @@ class AppStrings {
         en: '₹${rate.toStringAsFixed(0)}/day',
         ta: '₹${rate.toStringAsFixed(0)}/நாள்',
       );
+
+  // ==================== Mode-specific Empty States ====================
+  String get noMembersAdded => _pick(
+        hi: 'अभी कोई मेंबर नहीं जुड़ा',
+        en: 'No members added yet',
+        ta: 'இன்னும் உறுப்பினர்கள் இல்லை',
+      );
+  String get noStudentsAdded => _pick(
+        hi: 'अभी कोई स्टूडेंट नहीं जुड़ा',
+        en: 'No students added yet',
+        ta: 'இன்னும் மாணவர்கள் இல்லை',
+      );
+  String get noLabourAdded => _pick(
+        hi: 'अभी कोई लेबर नहीं जुड़ा',
+        en: 'No workers added yet',
+        ta: 'இன்னும் தொழிலாளர்கள் இல்லை',
+      );
+  String get addFirstMember => _pick(
+        hi: 'पहला मेंबर जोड़ें',
+        en: 'Add First Member',
+        ta: 'முதல் உறுப்பினர் சேர்',
+      );
+  String get addFirstStudent => _pick(
+        hi: 'पहला स्टूडेंट जोड़ें',
+        en: 'Add First Student',
+        ta: 'முதல் மாணவர் சேர்',
+      );
+  String get addFirstLabour => _pick(
+        hi: 'पहला लेबर जोड़ें',
+        en: 'Add First Worker',
+        ta: 'முதல் தொழிலாளர் சேர்',
+      );
+
+  // ==================== Attendance History Calendar ====================
+  String get attendanceHistoryTitle => _pick(
+        hi: 'हाज़िरी रिकॉर्ड',
+        en: 'Attendance History',
+        ta: 'வருகைப்பதிவு வரலாறு',
+      );
+  String get presentDaysLabel => _pick(hi: 'उपस्थित', en: 'Present', ta: 'வந்த நாள்');
+  String get absentDaysLabel => _pick(hi: 'अनुपस्थित', en: 'Absent', ta: 'வராத நாள்');
+  String get halfDaysLabel => _pick(hi: 'हाफ डे', en: 'Half Day', ta: 'அரை நாள்');
+  String get confirmAttendanceChangeTitle => _pick(
+        hi: 'हाज़िरी बदलें?',
+        en: 'Change Attendance?',
+        ta: 'வருகைப்பதிவை மாற்றவா?',
+      );
+  String confirmAttendanceChangeDesc(String date, String from, String to) =>
+      _pick(
+        hi: 'क्या आप $date की हाज़िरी "$from" से बदलकर "$to" करना चाहते हैं?',
+        en: 'Do you want to change attendance for $date from "$from" to "$to"?',
+        ta: '$date அன்றைய வருகையை "$from" என்பதிலிருந்து "$to" ஆக மாற்றவா?',
+      );
+  String get confirmButton => _pick(hi: 'हाँ, बदलें', en: 'Yes, Change', ta: 'ஆம், மாற்று');
+  String get tapDateToEditHint => _pick(
+        hi: 'किसी भी तारीख पर टैप करके हाज़िरी बदलें',
+        en: 'Tap any date to update attendance',
+        ta: 'தேதியைத் தட்டி வருகையை மாற்றவும்',
+      );
+
+  // ==================== Mode-specific Filters ====================
+  String filterPresent(int n) => _pick(hi: 'उपस्थित ($n)', en: 'Present ($n)', ta: 'வந்தவர் ($n)');
+  String filterAbsent(int n) => _pick(hi: 'अनुपस्थित ($n)', en: 'Absent ($n)', ta: 'வராதவர் ($n)');
+  String filterFullDay(int n) => _pick(hi: 'फुल डे ($n)', en: 'Full Day ($n)', ta: 'முழு நாள் ($n)');
+  String filterHalfDay(int n) => _pick(hi: 'हाफ डे ($n)', en: 'Half Day ($n)', ta: 'அரை நாள் ($n)');
+  String filterPendingFee(int n) => _pick(hi: 'फीस बाकी ($n)', en: 'Fee Due ($n)', ta: 'கட்டணம் பாக்கி ($n)');
+  String filterExpiring(int n) => _pick(hi: 'खत्म होने वाला ($n)', en: 'Expiring ($n)', ta: 'காலாவதி ($n)');
 }

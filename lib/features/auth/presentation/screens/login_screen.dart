@@ -295,7 +295,7 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
                                           crossAxisAlignment: CrossAxisAlignment.start,
                                           children: [
                                             Text(
-                                              'RoomP',
+                                              'ManageX',
                                               style: TextStyle(
                                                 fontSize: 28,
                                                 fontWeight: FontWeight.w800,
