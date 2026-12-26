@@ -105,6 +105,8 @@ class _PremiumDashboardAppBarState extends State<PremiumDashboardAppBar>
         return const Color(0xFFEC4899); // Pink
       case BusinessType.labour:
         return const Color(0xFF10B981); // Emerald
+      case BusinessType.hotel:
+        return const Color(0xFF0EA5E9); // Sky Blue
     }
   }
 

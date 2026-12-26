@@ -5,7 +5,8 @@ enum BusinessType {
   roomPg,
   gym,
   library,
-  labour;
+  labour,
+  hotel;
 
   String get storageKey {
     switch (this) {
@@ -17,6 +18,8 @@ enum BusinessType {
         return 'library';
       case BusinessType.labour:
         return 'labour';
+      case BusinessType.hotel:
+        return 'hotel';
     }
   }
 
@@ -30,6 +33,8 @@ enum BusinessType {
         return Icons.local_library_rounded;
       case BusinessType.labour:
         return Icons.engineering_rounded;
+      case BusinessType.hotel:
+        return Icons.hotel_rounded;
     }
   }
 
@@ -43,6 +48,8 @@ enum BusinessType {
         return const Color(0xFF7C3AED);
       case BusinessType.labour:
         return const Color(0xFF0D9488);
+      case BusinessType.hotel:
+        return const Color(0xFF4F46E5);
     }
   }
 
@@ -56,6 +63,8 @@ enum BusinessType {
         return BusinessType.library;
       case 'labour':
         return BusinessType.labour;
+      case 'hotel':
+        return BusinessType.hotel;
       default:
         return null;
     }

@@ -248,6 +248,26 @@ class AppStrings {
         en: 'Could not send request. Please check your internet and try again.',
         ta: 'கோரிக்கையை அனுப்ப முடியவில்லை. இணையத்தைச் சரிபார்த்து மீண்டும் முயலவும்.',
       );
+  String get whatsappActivateButton => _pick(
+        hi: 'WhatsApp पर मैसेज करें',
+        en: 'Message on WhatsApp',
+        ta: 'WhatsApp இல் செய்தி அனுப்பு',
+      );
+  String get whatsappActivateHint => _pick(
+        hi: '1 क्लिक में मैसेज भेजें — हम आपसे तुरंत संपर्क करेंगे',
+        en: '1-tap message — We will reach out to you shortly',
+        ta: '1-கிளிக் செய்தி — நாங்கள் விரைவில் தொடர்பு கொள்வோம்',
+      );
+  String get orSendNumberLabel => _pick(
+        hi: 'या अपना नंबर भेजें',
+        en: 'OR send your number',
+        ta: 'அல்லது உங்கள் எண்ணை அனுப்பவும்',
+      );
+  String get whatsappOpenFailed => _pick(
+        hi: 'WhatsApp नहीं खुल सका। नंबर: 7275284364',
+        en: 'Could not open WhatsApp. Number: 7275284364',
+        ta: 'WhatsApp திறக்க முடியவில்லை. எண்: 7275284364',
+      );
 
   // ==================== Dashboard Screen ====================
   String hiUser(String firstName) => _pick(
@@ -1446,4 +1466,178 @@ class AppStrings {
   String filterHalfDay(int n) => _pick(hi: 'हाफ डे ($n)', en: 'Half Day ($n)', ta: 'அரை நாள் ($n)');
   String filterPendingFee(int n) => _pick(hi: 'फीस बाकी ($n)', en: 'Fee Due ($n)', ta: 'கட்டணம் பாக்கி ($n)');
   String filterExpiring(int n) => _pick(hi: 'खत्म होने वाला ($n)', en: 'Expiring ($n)', ta: 'காலாவதி ($n)');
+
+  // ==================== Hotel / Lodge Mode ====================
+  String get businessHotelTitle => _pick(
+        hi: 'होटल / लॉज बुकिंग',
+        en: 'Hotel / Lodge Booking',
+        ta: 'ஹோட்டல் / லாட்ஜ் முன்பதிவு',
+      );
+  String get businessHotelDesc => _pick(
+        hi: 'चेक-इन/आउट, प्रति रात रेट, गेस्ट ID, एडवांस व बिल',
+        en: 'Check-in/out, per-night rate, guest ID, advance & bill',
+        ta: 'செக்-இன்/அவுட், இரவு கட்டணம், விருந்தினர் ID & பில்',
+      );
+  String get hotelManagerSubtitle => _pick(
+        hi: 'होटल मैनेजर',
+        en: 'Hotel Manager',
+        ta: 'ஹோட்டல் மேலாளர்',
+      );
+  String get newBookingFab => _pick(
+        hi: 'नई बुकिंग',
+        en: 'New Booking',
+        ta: 'புதிய முன்பதிவு',
+      );
+  String get bookingsListTitle => _pick(
+        hi: 'बुकिंग सूची',
+        en: 'Bookings List',
+        ta: 'முன்பதிவு பட்டியல்',
+      );
+  String get searchHotelHint => _pick(
+        hi: 'गेस्ट नाम, मोबाइल या रूम खोजें...',
+        en: 'Search guest, phone or room...',
+        ta: 'விருந்தினர், மொபைல் அல்லது அறை தேடு...',
+      );
+  String get noBookingsAdded => _pick(
+        hi: 'अभी कोई बुकिंग नहीं है',
+        en: 'No bookings added yet',
+        ta: 'இன்னும் முன்பதிவுகள் இல்லை',
+      );
+  String get addFirstBooking => _pick(
+        hi: 'पहली बुकिंग जोड़ें',
+        en: 'Add First Booking',
+        ta: 'முதல் முன்பதிவு சேர்',
+      );
+  String get addBookingTitle => _pick(
+        hi: 'नई बुकिंग जोड़ें',
+        en: 'Add New Booking',
+        ta: 'புதிய முன்பதிவு சேர்',
+      );
+  String get editBookingTitle => _pick(
+        hi: 'बुकिंग अपडेट करें',
+        en: 'Edit Booking',
+        ta: 'முன்பதிவு திருத்து',
+      );
+  String get addBookingSubtitle => _pick(
+        hi: 'गेस्ट, रूम व चेक-इन/आउट तारीख भरें',
+        en: 'Enter guest, room & stay dates',
+        ta: 'விருந்தினர், அறை & தேதி இடவும்',
+      );
+  String get editBookingSubtitle => _pick(
+        hi: 'बुकिंग विवरण अपडेट करें',
+        en: 'Update booking details',
+        ta: 'முன்பதிவு விவரங்களைப் புதுப்பி',
+      );
+  String get addBookingSubmitButton => _pick(
+        hi: 'बुकिंग सेव करें',
+        en: 'Save Booking',
+        ta: 'முன்பதிவு சேமி',
+      );
+  String get guestNameLabel => _pick(
+        hi: 'गेस्ट का नाम *',
+        en: 'Guest Name *',
+        ta: 'விருந்தினர் பெயர் *',
+      );
+  String get sectionBookingDetails => _pick(
+        hi: 'गेस्ट, रूम और ID विवरण',
+        en: 'Guest, Room & ID Details',
+        ta: 'விருந்தினர், அறை & ID விவரம்',
+      );
+  String get sectionStayBilling => _pick(
+        hi: 'प्रति रात रेट, एक्स्ट्रा व पेमेंट',
+        en: 'Nightly Rate, Extras & Payment',
+        ta: 'இரவு கட்டணம், கூடுதல் & செலுத்தல்',
+      );
+  String get checkInDateLabel => _pick(
+        hi: 'चेक-इन तारीख',
+        en: 'Check-In Date',
+        ta: 'செக்-இன் தேதி',
+      );
+  String get checkOutDateLabel => _pick(
+        hi: 'चेक-आउट तारीख',
+        en: 'Check-Out Date',
+        ta: 'செக்-அவுட் தேதி',
+      );
+  String get roomRatePerNightLabel => _pick(
+        hi: 'रेट / रात (₹) *',
+        en: 'Rate / Night (₹) *',
+        ta: 'கட்டணம் / இரவு (₹) *',
+      );
+  String get extraChargesLabel => _pick(
+        hi: 'एक्स्ट्रा चार्ज (₹)',
+        en: 'Extra Charges (₹)',
+        ta: 'கூடுதல் கட்டணம் (₹)',
+      );
+  String get guestCountLabel => _pick(
+        hi: 'गेस्ट संख्या',
+        en: 'Guests',
+        ta: 'விருந்தினர்',
+      );
+  String get idProofLabel => _pick(
+        hi: 'ID प्रूफ (आधार/PAN)',
+        en: 'ID Proof (Optional)',
+        ta: 'அடையாள எண் (விருப்பம்)',
+      );
+  String get idProofHint => _pick(
+        hi: 'जैसे 1234-5678-9012',
+        en: 'e.g. Aadhaar / PAN No.',
+        ta: 'எ.கா. ஆதார் / PAN',
+      );
+  String get bookingStatusLabel => _pick(
+        hi: 'बुकिंग स्टेटस',
+        en: 'Booking Status',
+        ta: 'முன்பதிவு நிலை',
+      );
+  String get statusBooked => _pick(hi: 'बुक्ड', en: 'Booked', ta: 'முன்பதிவு');
+  String get statusCheckedIn => _pick(hi: 'चेक-इन', en: 'Checked In', ta: 'வந்தவர்');
+  String get statusCheckedOut => _pick(hi: 'चेक-आउट', en: 'Checked Out', ta: 'சென்றவர்');
+  String get bookingAddedSnack => _pick(
+        hi: 'बुकिंग सेव हो गई!',
+        en: 'Booking saved!',
+        ta: 'முன்பதிவு சேமிக்கப்பட்டது!',
+      );
+  String get bookingUpdatedSnack => _pick(
+        hi: 'बुकिंग अपडेट हो गई!',
+        en: 'Booking updated!',
+        ta: 'முன்பதிவு புதுப்பிக்கப்பட்டது!',
+      );
+  String nightsBadge(int n) => _pick(
+        hi: '$n रात',
+        en: n == 1 ? '1 Night' : '$n Nights',
+        ta: '$n இரவு',
+      );
+  String guestsBadge(int n) => _pick(
+        hi: '$n गेस्ट',
+        en: n == 1 ? '1 Guest' : '$n Guests',
+        ta: '$n பேர்',
+      );
+  String hotelSummary(int nights, double total, double paid) => _pick(
+        hi: '$nights रात • बिल ₹${total.toStringAsFixed(0)} • जमा ₹${paid.toStringAsFixed(0)}',
+        en: '${nights}N • Bill ₹${total.toStringAsFixed(0)} • Paid ₹${paid.toStringAsFixed(0)}',
+        ta: '$nights இரவு • பில் ₹${total.toStringAsFixed(0)} • வரவு ₹${paid.toStringAsFixed(0)}',
+      );
+  String get metricHotelAdvanceTitle => _pick(
+        hi: 'कुल प्राप्त राशि',
+        en: 'Total Received',
+        ta: 'மொத்த வரவு',
+      );
+  String get metricHotelDueTitle => _pick(
+        hi: 'कुल बिल बाकी',
+        en: 'Total Bill Due',
+        ta: 'மொத்த நிலுவை',
+      );
+  String filterBooked(int n) => _pick(hi: 'बुक्ड ($n)', en: 'Booked ($n)', ta: 'முன்பதிவு ($n)');
+  String filterCheckedIn(int n) => _pick(hi: 'चेक-इन ($n)', en: 'Checked In ($n)', ta: 'வந்தவர் ($n)');
+  String get checkOutBtn => _pick(hi: 'आउट', en: 'Out', ta: 'அவுட்');
+  String get checkInBtn => _pick(hi: 'इन', en: 'In', ta: 'இன்');
+  String bookingStatusLocalized(String status) {
+    switch (status) {
+      case 'booked':
+        return statusBooked;
+      case 'checked_out':
+        return statusCheckedOut;
+      default:
+        return statusCheckedIn;
+    }
+  }
 }

@@ -26,6 +26,11 @@ class TenantModel extends Equatable {
   final String slotTiming;
   final String workerRole;
   final Map<String, String> attendanceLog;
+  final DateTime? checkOutDate;
+  final int guestCount;
+  final String idProofNumber;
+  final String bookingStatus;
+  final double extraCharges;
 
   const TenantModel({
     required this.id,
@@ -52,7 +57,27 @@ class TenantModel extends Equatable {
     this.slotTiming = '',
     this.workerRole = '',
     this.attendanceLog = const {},
+    this.checkOutDate,
+    this.guestCount = 1,
+    this.idProofNumber = '',
+    this.bookingStatus = 'checked_in',
+    this.extraCharges = 0.0,
   }) : createdAt = createdAt ?? checkInDate;
+
+  /// Number of nights for Hotel / Lodge stay (at least 1 night).
+  int get stayNights {
+    if (checkOutDate == null) return 1;
+    final inDay = DateTime(checkInDate.year, checkInDate.month, checkInDate.day);
+    final outDay = DateTime(checkOutDate!.year, checkOutDate!.month, checkOutDate!.day);
+    final diff = outDay.difference(inDay).inDays;
+    return diff < 1 ? 1 : diff;
+  }
+
+  /// Hotel / Lodge mode: monthlyRent stores rate per night.
+  double get hotelTotalBill => (monthlyRent * stayNights) + extraCharges;
+
+  double get hotelBalanceDue =>
+      (hotelTotalBill - paidAmount).clamp(0.0, 9999999.0);
 
   static String todayKey() {
     final now = DateTime.now();
@@ -133,6 +158,11 @@ class TenantModel extends Equatable {
     String? slotTiming,
     String? workerRole,
     Map<String, String>? attendanceLog,
+    DateTime? checkOutDate,
+    int? guestCount,
+    String? idProofNumber,
+    String? bookingStatus,
+    double? extraCharges,
   }) {
     return TenantModel(
       id: id ?? this.id,
@@ -159,6 +189,11 @@ class TenantModel extends Equatable {
       slotTiming: slotTiming ?? this.slotTiming,
       workerRole: workerRole ?? this.workerRole,
       attendanceLog: attendanceLog ?? this.attendanceLog,
+      checkOutDate: checkOutDate ?? this.checkOutDate,
+      guestCount: guestCount ?? this.guestCount,
+      idProofNumber: idProofNumber ?? this.idProofNumber,
+      bookingStatus: bookingStatus ?? this.bookingStatus,
+      extraCharges: extraCharges ?? this.extraCharges,
     );
   }
 
@@ -188,6 +223,12 @@ class TenantModel extends Equatable {
       'slotTiming': slotTiming,
       'workerRole': workerRole,
       'attendanceLog': attendanceLog,
+      'checkOutDate':
+          checkOutDate != null ? Timestamp.fromDate(checkOutDate!) : null,
+      'guestCount': guestCount,
+      'idProofNumber': idProofNumber,
+      'bookingStatus': bookingStatus,
+      'extraCharges': extraCharges,
     };
   }
 
@@ -234,6 +275,19 @@ class TenantModel extends Equatable {
               ),
             )
           : const {},
+      checkOutDate: map['checkOutDate'] != null
+          ? parseDate(map['checkOutDate'])
+          : null,
+      guestCount: (map['guestCount'] is num)
+          ? (map['guestCount'] as num).toInt()
+          : int.tryParse(map['guestCount']?.toString() ?? '') ?? 1,
+      idProofNumber: map['idProofNumber']?.toString() ?? '',
+      bookingStatus: (map['bookingStatus'] as String?)?.isNotEmpty == true
+          ? map['bookingStatus'] as String
+          : 'checked_in',
+      extraCharges: (map['extraCharges'] is num)
+          ? (map['extraCharges'] as num).toDouble()
+          : double.tryParse(map['extraCharges']?.toString() ?? '') ?? 0.0,
     );
   }
 
@@ -263,5 +317,10 @@ class TenantModel extends Equatable {
         slotTiming,
         workerRole,
         attendanceLog,
+        checkOutDate,
+        guestCount,
+        idProofNumber,
+        bookingStatus,
+        extraCharges,
       ];
 }

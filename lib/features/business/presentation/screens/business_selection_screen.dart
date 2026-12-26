@@ -45,6 +45,8 @@ class _BusinessSelectionScreenState extends State<BusinessSelectionScreen> {
         return l10n.businessLibraryTitle;
       case BusinessType.labour:
         return l10n.businessLabourTitle;
+      case BusinessType.hotel:
+        return l10n.businessHotelTitle;
     }
   }
 
@@ -59,6 +61,8 @@ class _BusinessSelectionScreenState extends State<BusinessSelectionScreen> {
         return l10n.businessLibraryDesc;
       case BusinessType.labour:
         return l10n.businessLabourDesc;
+      case BusinessType.hotel:
+        return l10n.businessHotelDesc;
     }
   }
 

@@ -31,11 +31,16 @@ class _AddEditTenantScreenState extends State<AddEditTenantScreen> {
   late final TextEditingController _paidAmountController;
   late final TextEditingController _slotHoursController;
   late final TextEditingController _slotTimingController;
+  late final TextEditingController _idProofController;
+  late final TextEditingController _extraChargesController;
 
   DateTime _checkInDate = DateTime.now();
+  DateTime _checkOutDate = DateTime.now().add(const Duration(days: 1));
   String _selectedPlanDuration = '1M';
   String _selectedShift = 'morning';
   String _selectedWorkerRole = 'mistri';
+  int _guestCount = 1;
+  String _bookingStatus = 'checked_in';
 
   bool get isEditing => widget.tenant != null;
 
@@ -85,12 +90,21 @@ class _AddEditTenantScreenState extends State<AddEditTenantScreen> {
     );
     _slotHoursController = TextEditingController(text: t?.slotHours ?? '');
     _slotTimingController = TextEditingController(text: t?.slotTiming ?? '');
+    _idProofController = TextEditingController(text: t?.idProofNumber ?? '');
+    _extraChargesController = TextEditingController(
+      text: t != null && t.extraCharges > 0
+          ? t.extraCharges.toStringAsFixed(0)
+          : '',
+    );
 
     if (t != null) {
       _checkInDate = t.checkInDate;
+      _checkOutDate = t.checkOutDate ?? t.checkInDate.add(const Duration(days: 1));
       if (t.planDuration.isNotEmpty) _selectedPlanDuration = t.planDuration;
       if (t.shift.isNotEmpty) _selectedShift = t.shift;
       if (t.workerRole.isNotEmpty) _selectedWorkerRole = t.workerRole;
+      _guestCount = t.guestCount > 0 ? t.guestCount : 1;
+      if (t.bookingStatus.isNotEmpty) _bookingStatus = t.bookingStatus;
     }
 
     _fullRentController.addListener(_onAmountChanged);
@@ -113,7 +127,43 @@ class _AddEditTenantScreenState extends State<AddEditTenantScreen> {
     _paidAmountController.dispose();
     _slotHoursController.dispose();
     _slotTimingController.dispose();
+    _idProofController.dispose();
+    _extraChargesController.dispose();
     super.dispose();
+  }
+
+  Future<void> _pickCheckOutDate() async {
+    final p = context.palette;
+    final isDark = context.isDark;
+    final minOut = _checkInDate.add(const Duration(days: 1));
+    final initial = _checkOutDate.isBefore(minOut) ? minOut : _checkOutDate;
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: initial,
+      firstDate: minOut,
+      lastDate: DateTime(2035),
+      builder: (context, child) {
+        return Theme(
+          data: Theme.of(context).copyWith(
+            colorScheme: isDark
+                ? ColorScheme.dark(
+                    primary: AppColors.primary,
+                    onPrimary: Colors.white,
+                    surface: p.surface,
+                    onSurface: p.textPrimary,
+                  )
+                : const ColorScheme.light(
+                    primary: AppColors.primary,
+                    onPrimary: Colors.white,
+                  ),
+          ),
+          child: child!,
+        );
+      },
+    );
+    if (picked != null && mounted) {
+      setState(() => _checkOutDate = picked);
+    }
   }
 
   Future<void> _pickCheckInDate() async {
@@ -191,6 +241,22 @@ class _AddEditTenantScreenState extends State<AddEditTenantScreen> {
         nextDueDate = BillingCycleHelper.addOneMonth(_checkInDate);
       }
 
+      final extra =
+          double.tryParse(_extraChargesController.text.trim()) ?? 0.0;
+      final nights = businessType == BusinessType.hotel
+          ? _checkOutDate
+              .difference(DateTime(
+                _checkInDate.year,
+                _checkInDate.month,
+                _checkInDate.day,
+              ))
+              .inDays
+              .clamp(1, 365)
+          : 1;
+      final effectiveDue = businessType == BusinessType.hotel
+          ? ((fullRent * nights) + extra - paid).clamp(0.0, 9999999.0)
+          : due;
+
       final kirayedar = TenantModel(
         id: widget.tenant?.id ?? '',
         name: _nameController.text.trim(),
@@ -205,9 +271,11 @@ class _AddEditTenantScreenState extends State<AddEditTenantScreen> {
         lastPaidDate: paid > 0
             ? (widget.tenant?.lastPaidDate ?? DateTime.now())
             : widget.tenant?.lastPaidDate,
-        nextDueDate: nextDueDate,
+        nextDueDate: businessType == BusinessType.hotel
+            ? _checkOutDate
+            : nextDueDate,
         paidAmount: paid,
-        dueAmount: due,
+        dueAmount: effectiveDue,
         meterReading:
             businessType == BusinessType.roomPg ? _meterController.text.trim() : '',
         notes: widget.tenant?.notes ?? '',
@@ -229,6 +297,15 @@ class _AddEditTenantScreenState extends State<AddEditTenantScreen> {
         workerRole:
             businessType == BusinessType.labour ? _selectedWorkerRole : '',
         attendanceLog: widget.tenant?.attendanceLog ?? const {},
+        checkOutDate: businessType == BusinessType.hotel ? _checkOutDate : null,
+        guestCount: businessType == BusinessType.hotel ? _guestCount : 1,
+        idProofNumber: businessType == BusinessType.hotel
+            ? _idProofController.text.trim()
+            : '',
+        bookingStatus: businessType == BusinessType.hotel
+            ? _bookingStatus
+            : 'checked_in',
+        extraCharges: businessType == BusinessType.hotel ? extra : 0.0,
       );
 
       if (isEditing) {
@@ -257,9 +334,13 @@ class _AddEditTenantScreenState extends State<AddEditTenantScreen> {
                               ? (isEditing
                                   ? context.readL10n.labourUpdatedSnack
                                   : context.readL10n.labourAddedSnack)
-                              : (isEditing
-                                  ? context.readL10n.tenantUpdatedSnack
-                                  : context.readL10n.tenantAddedSnack(kirayedar.name)),
+                              : businessType == BusinessType.hotel
+                                  ? (isEditing
+                                      ? context.readL10n.bookingUpdatedSnack
+                                      : context.readL10n.bookingAddedSnack)
+                                  : (isEditing
+                                      ? context.readL10n.tenantUpdatedSnack
+                                      : context.readL10n.tenantAddedSnack(kirayedar.name)),
                 ),
               ),
             ],
@@ -355,9 +436,13 @@ class _AddEditTenantScreenState extends State<AddEditTenantScreen> {
                               ? (isEditing
                                   ? l10n.editLabourTitle
                                   : l10n.addLabourTitle)
-                              : (isEditing
-                                  ? l10n.editTenantTitle
-                                  : l10n.addTenantTitle),
+                              : businessType == BusinessType.hotel
+                                  ? (isEditing
+                                      ? l10n.editBookingTitle
+                                      : l10n.addBookingTitle)
+                                  : (isEditing
+                                      ? l10n.editTenantTitle
+                                      : l10n.addTenantTitle),
                   style: TextStyle(
                     fontWeight: FontWeight.w800,
                     fontSize: 17.5,
@@ -379,9 +464,13 @@ class _AddEditTenantScreenState extends State<AddEditTenantScreen> {
                               ? (isEditing
                                   ? l10n.editLabourSubtitle
                                   : l10n.addLabourSubtitle)
-                              : (isEditing
-                                  ? l10n.editTenantSubtitle
-                                  : l10n.addTenantSubtitle),
+                              : businessType == BusinessType.hotel
+                                  ? (isEditing
+                                      ? l10n.editBookingSubtitle
+                                      : l10n.addBookingSubtitle)
+                                  : (isEditing
+                                      ? l10n.editTenantSubtitle
+                                      : l10n.addTenantSubtitle),
                   style: TextStyle(
                     fontSize: 11.5,
                     color: p.textSecondary,
@@ -409,7 +498,9 @@ class _AddEditTenantScreenState extends State<AddEditTenantScreen> {
                         ? l10n.sectionStudentSeatDetails
                         : businessType == BusinessType.labour
                             ? l10n.sectionLabourDetails
-                            : l10n.sectionTenantRoomMeter,
+                            : businessType == BusinessType.hotel
+                                ? l10n.sectionBookingDetails
+                                : l10n.sectionTenantRoomMeter,
                 icon: Icons.badge_outlined,
                 iconBg: AppColors.primaryLight,
                 iconColor: AppColors.primary,
@@ -427,7 +518,9 @@ class _AddEditTenantScreenState extends State<AddEditTenantScreen> {
                                     ? l10n.studentNameLabel
                                     : businessType == BusinessType.labour
                                         ? l10n.labourNameLabel
-                                        : l10n.fieldNameLabel,
+                                        : businessType == BusinessType.hotel
+                                            ? l10n.guestNameLabel
+                                            : l10n.fieldNameLabel,
                             hint: l10n.fieldNameHint,
                             icon: Icons.person_outline_rounded,
                             validator: (val) =>
@@ -493,6 +586,165 @@ class _AddEditTenantScreenState extends State<AddEditTenantScreen> {
                         ],
                       )
                     else ...[
+                      if (businessType == BusinessType.hotel) ...[
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: _buildInputField(
+                                controller: _roomNameController,
+                                label: l10n.fieldRoomBedLabel,
+                                hint: l10n.fieldRoomBedHint,
+                                icon: Icons.hotel_outlined,
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: _buildInputField(
+                                controller: _idProofController,
+                                label: l10n.idProofLabel,
+                                hint: l10n.idProofHint,
+                                icon: Icons.badge_outlined,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 11),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            l10n.guestCountLabel,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: p.textSecondary,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Wrap(
+                          spacing: 8,
+                          children: [1, 2, 3, 4].map((count) {
+                            final selected = _guestCount == count;
+                            return ChoiceChip(
+                              label: Text('$count'),
+                              selected: selected,
+                              selectedColor: BusinessType.hotel.accentColor,
+                              backgroundColor: p.inputFill,
+                              labelStyle: TextStyle(
+                                color: selected ? Colors.white : p.textPrimary,
+                                fontWeight: FontWeight.w700,
+                              ),
+                              onSelected: (_) =>
+                                  setState(() => _guestCount = count),
+                            );
+                          }).toList(),
+                        ),
+                        const SizedBox(height: 11),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            l10n.bookingStatusLabel,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: p.textSecondary,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 6,
+                          children:
+                              ['checked_in', 'booked', 'checked_out'].map((st) {
+                            final selected = _bookingStatus == st;
+                            return ChoiceChip(
+                              label: Text(l10n.bookingStatusLocalized(st)),
+                              selected: selected,
+                              selectedColor: BusinessType.hotel.accentColor,
+                              backgroundColor: p.inputFill,
+                              labelStyle: TextStyle(
+                                color: selected ? Colors.white : p.textPrimary,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 12,
+                              ),
+                              onSelected: (_) =>
+                                  setState(() => _bookingStatus = st),
+                            );
+                          }).toList(),
+                        ),
+                        const SizedBox(height: 11),
+                        InkWell(
+                          borderRadius: BorderRadius.circular(14),
+                          onTap: _pickCheckOutDate,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 11,
+                            ),
+                            decoration: BoxDecoration(
+                              color: p.inputFill,
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(color: p.border),
+                            ),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.logout_rounded,
+                                  color: BusinessType.hotel.accentColor,
+                                  size: 20,
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        l10n.checkOutDateLabel,
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          color: p.textSecondary,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                      Text(
+                                        DateFormat('dd MMMM, yyyy')
+                                            .format(_checkOutDate),
+                                        style: TextStyle(
+                                          fontSize: 14,
+                                          color: p.textPrimary,
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                Text(
+                                  l10n.changeButton,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: BusinessType.hotel.accentColor,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 11),
+                        _buildInputField(
+                          controller: _extraChargesController,
+                          label: l10n.extraChargesLabel,
+                          hint: '0',
+                          icon: Icons.room_service_outlined,
+                          keyboardType: TextInputType.number,
+                          formatters: [
+                            FilteringTextInputFormatter.digitsOnly,
+                          ],
+                        ),
+                      ],
                       if (businessType == BusinessType.library) ...[
                         _buildInputField(
                           controller: _roomNameController,
@@ -668,7 +920,9 @@ class _AddEditTenantScreenState extends State<AddEditTenantScreen> {
                     ? l10n.sectionRentCalc
                     : businessType == BusinessType.labour
                         ? l10n.sectionWageAdvance
-                        : l10n.sectionFeeCalc,
+                        : businessType == BusinessType.hotel
+                            ? l10n.sectionStayBilling
+                            : l10n.sectionFeeCalc,
                 icon: Icons.account_balance_wallet_outlined,
                 iconBg: AppColors.successBg,
                 iconColor: AppColors.successText,
@@ -687,7 +941,9 @@ class _AddEditTenantScreenState extends State<AddEditTenantScreen> {
                                     ? l10n.monthlyFeeLabel
                                     : businessType == BusinessType.labour
                                         ? l10n.dailyRateLabel
-                                        : l10n.fieldFullRentLabel,
+                                        : businessType == BusinessType.hotel
+                                            ? l10n.roomRatePerNightLabel
+                                            : l10n.fieldFullRentLabel,
                             hint: l10n.fieldFullRentHint,
                             icon: Icons.receipt_long_outlined,
                             keyboardType: TextInputType.number,
@@ -789,21 +1045,58 @@ class _AddEditTenantScreenState extends State<AddEditTenantScreen> {
               ),
               const SizedBox(height: 18),
 
-              // Hyper-Liquid Animated Submit Button
-              _LiquidSubmitButton(
-                label: isEditing
-                    ? l10n.saveChangesButton
-                    : (businessType == BusinessType.gym
-                        ? l10n.addMemberSubmitButton
-                        : businessType == BusinessType.library
-                            ? l10n.addStudentSubmitButton
-                            : businessType == BusinessType.labour
-                                ? l10n.addLabourSubmitButton
-                                : l10n.addTenantSubmitButton),
-                icon: isEditing
-                    ? Icons.check_circle_outline_rounded
-                    : Icons.person_add_alt_1_rounded,
-                onPressed: _saveKirayedar,
+              // Clear High-Contrast Solid Submit Button (matches active business)
+              Container(
+                width: double.infinity,
+                height: 54,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(16),
+                  boxShadow: [
+                    BoxShadow(
+                      color: businessType.accentColor.withValues(alpha: 0.34),
+                      blurRadius: 14,
+                      offset: const Offset(0, 6),
+                    ),
+                  ],
+                ),
+                child: ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: businessType.accentColor,
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                  ),
+                  icon: Icon(
+                    isEditing
+                        ? Icons.check_circle_outline_rounded
+                        : Icons.person_add_alt_1_rounded,
+                    size: 22,
+                  ),
+                  label: Text(
+                    isEditing
+                        ? l10n.saveChangesButton
+                        : (businessType == BusinessType.gym
+                            ? l10n.addMemberSubmitButton
+                            : businessType == BusinessType.library
+                                ? l10n.addStudentSubmitButton
+                                : businessType == BusinessType.labour
+                                    ? l10n.addLabourSubmitButton
+                                    : businessType == BusinessType.hotel
+                                        ? l10n.addBookingSubmitButton
+                                        : l10n.addTenantSubmitButton),
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.15,
+                    ),
+                  ),
+                  onPressed: () {
+                    HapticFeedback.lightImpact();
+                    _saveKirayedar();
+                  },
+                ),
               ),
             ],
           ),

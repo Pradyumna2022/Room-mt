@@ -1,6 +1,8 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:rentmt/core/constants/app_colors.dart';
 import 'package:rentmt/core/localization/bloc/language_bloc.dart';
 import 'package:rentmt/core/localization/widgets/language_switcher_button.dart';
@@ -24,6 +26,8 @@ class AccessLockedScreen extends StatefulWidget {
 }
 
 class _AccessLockedScreenState extends State<AccessLockedScreen> {
+  static const String _supportWhatsAppNumber = '917275284364';
+
   final _formKey = GlobalKey<FormState>();
   final _phoneController = TextEditingController();
 
@@ -31,6 +35,49 @@ class _AccessLockedScreenState extends State<AccessLockedScreen> {
   void dispose() {
     _phoneController.dispose();
     super.dispose();
+  }
+
+  Future<void> _openWhatsApp(DeviceAccessModel access) async {
+    final user = FirebaseAuth.instance.currentUser;
+    final name = (user?.displayName ?? '').trim();
+    final email = (user?.email ?? access.lastEmail).trim();
+    final phoneModel = access.deviceModel.trim();
+
+    final lines = <String>[
+      'Namaste, mera ManageX 7-day trial khatam ho gaya hai (app work nahi kar raha hai). Please activate kar dein.',
+      if (name.isNotEmpty) 'Name: $name',
+      if (email.isNotEmpty) 'Email: $email',
+      'Device ID: ${access.deviceId}',
+      if (phoneModel.isNotEmpty) 'Phone Model: $phoneModel',
+    ];
+    final message = Uri.encodeComponent(lines.join('\n'));
+    final uri = Uri.parse('https://wa.me/$_supportWhatsAppNumber?text=$message');
+
+    try {
+      final launched = await launchUrl(
+        uri,
+        mode: LaunchMode.externalApplication,
+      );
+      if (!launched && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(context.readL10n.whatsappOpenFailed),
+            behavior: SnackBarBehavior.floating,
+            backgroundColor: AppColors.danger,
+          ),
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(context.readL10n.whatsappOpenFailed),
+            behavior: SnackBarBehavior.floating,
+            backgroundColor: AppColors.danger,
+          ),
+        );
+      }
+    }
   }
 
   void _submitRequest() {
@@ -156,7 +203,64 @@ class _AccessLockedScreenState extends State<AccessLockedScreen> {
                   ),
                   const SizedBox(height: 18),
 
+                  if (currentAccess.status == DeviceAccessStatus.trialExpired ||
+                      currentAccess.status == DeviceAccessStatus.blocked) ...[
+                    // 1-Tap Direct WhatsApp Button (Easiest for users)
+                    SizedBox(
+                      width: double.infinity,
+                      height: 52,
+                      child: ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF25D366),
+                          foregroundColor: Colors.white,
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                        ),
+                        onPressed: () => _openWhatsApp(currentAccess),
+                        icon: const Icon(Icons.chat_rounded, size: 22),
+                        label: Text(
+                          l10n.whatsappActivateButton,
+                          style: const TextStyle(
+                            fontSize: 15.5,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      l10n.whatsappActivateHint,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        color: p.textSecondary,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                  ],
+
                   if (currentAccess.status == DeviceAccessStatus.trialExpired) ...[
+                    Row(
+                      children: [
+                        Expanded(child: Divider(color: p.border)),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 10),
+                          child: Text(
+                            l10n.orSendNumberLabel,
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: p.textMuted,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                        Expanded(child: Divider(color: p.border)),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
                     if (!currentAccess.activationRequested)
                       Container(
                         width: double.infinity,

@@ -79,6 +79,9 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   }
 
   double _getEffectiveDue(TenantModel t) {
+    if (t.businessType == 'hotel') {
+      return t.hotelBalanceDue;
+    }
     if (t.monthlyRent > 0) {
       return (t.monthlyRent - t.paidAmount).clamp(0.0, 999999.0);
     }
@@ -135,7 +138,9 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
             ? l10n.libraryManagerSubtitle
             : businessType == BusinessType.labour
                 ? l10n.labourManagerSubtitle
-                : l10n.kirayedarRegister;
+                : businessType == BusinessType.hotel
+                    ? l10n.hotelManagerSubtitle
+                    : l10n.kirayedarRegister;
 
     return Scaffold(
       backgroundColor: p.background,
@@ -184,7 +189,9 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                     ? l10n.newStudentFab
                     : businessType == BusinessType.labour
                         ? l10n.newLabourFab
-                        : l10n.newTenantFab,
+                        : businessType == BusinessType.hotel
+                            ? l10n.newBookingFab
+                            : l10n.newTenantFab,
             style: const TextStyle(
               fontSize: 15,
               fontWeight: FontWeight.w800,
@@ -244,7 +251,9 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                               ? l10n.studentListTitle
                               : businessType == BusinessType.labour
                                   ? l10n.labourListTitle
-                                  : l10n.tenantListTitle,
+                                  : businessType == BusinessType.hotel
+                                      ? l10n.bookingsListTitle
+                                      : l10n.tenantListTitle,
                       style: TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.bold,
@@ -459,7 +468,9 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
             ? context.l10n.searchStudentHint
             : businessType == BusinessType.labour
                 ? context.l10n.searchLabourHint
-                : context.l10n.searchHint;
+                : businessType == BusinessType.hotel
+                    ? context.l10n.searchHotelHint
+                    : context.l10n.searchHint;
     return Container(
       decoration: BoxDecoration(
         color: p.surface,
@@ -572,6 +583,19 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
               {'key': 'Due 30d', 'label': l10n.filterDueSoon(dueSoonCount), 'icon': Icons.alarm_rounded},
             ];
             break;
+          case BusinessType.hotel:
+            final checkedInCount = tenants
+                .where((t) => t.bookingStatus == 'checked_in')
+                .length;
+            final bookedCount =
+                tenants.where((t) => t.bookingStatus == 'booked').length;
+            filters = [
+              {'key': 'All', 'label': l10n.filterAll(allCount), 'icon': Icons.hotel_rounded},
+              {'key': 'Checked In', 'label': l10n.filterCheckedIn(checkedInCount), 'icon': Icons.login_rounded},
+              {'key': 'Booked', 'label': l10n.filterBooked(bookedCount), 'icon': Icons.event_available_rounded},
+              {'key': 'Pending', 'label': l10n.filterPendingFee(pendingCount), 'icon': Icons.pending_actions_rounded},
+            ];
+            break;
         }
 
         Widget buildFilterPill(Map<String, Object> f) {
@@ -674,6 +698,9 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
             if (businessType == BusinessType.labour) {
               totalCollected += t.paidAmount;
               totalDue += t.labourBalanceDue;
+            } else if (businessType == BusinessType.hotel) {
+              totalCollected += t.paidAmount;
+              totalDue += t.hotelBalanceDue;
             } else {
               totalCollected += t.paidAmount;
               totalDue += _getEffectiveDue(t);
@@ -687,7 +714,9 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
               child: _buildMetricCard(
                 title: businessType == BusinessType.labour
                     ? l10n.metricTotalAdvanceTitle
-                    : l10n.metricCollectedTitle,
+                    : businessType == BusinessType.hotel
+                        ? l10n.metricHotelAdvanceTitle
+                        : l10n.metricCollectedTitle,
                 value: '₹${totalCollected.toStringAsFixed(0)}',
                 subtitle: l10n.metricCollectedSub,
                 icon: Icons.account_balance_wallet_outlined,
@@ -706,7 +735,9 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
               child: _buildMetricCard(
                 title: businessType == BusinessType.labour
                     ? l10n.metricTotalPayableTitle
-                    : l10n.metricTotalDueTitle,
+                    : businessType == BusinessType.hotel
+                        ? l10n.metricHotelDueTitle
+                        : l10n.metricTotalDueTitle,
                 value: '₹${totalDue.toStringAsFixed(0)}',
                 subtitle: l10n.metricTotalDueSub,
                 icon: Icons.currency_rupee_rounded,
@@ -1180,6 +1211,12 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
           } else if (_selectedFilter == 'Absent') {
             filtered =
                 filtered.where((t) => t.todayAttendance == 'absent').toList();
+          } else if (_selectedFilter == 'Checked In') {
+            filtered =
+                filtered.where((t) => t.bookingStatus == 'checked_in').toList();
+          } else if (_selectedFilter == 'Booked') {
+            filtered =
+                filtered.where((t) => t.bookingStatus == 'booked').toList();
           } else if (_selectedFilter == 'Due 30d') {
             filtered = filtered.where((t) {
               final expiry = BillingCycleHelper.getCycleExpiryStatus(t.nextDueDate);
@@ -1210,7 +1247,9 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                                 ? context.l10n.noStudentsAdded
                                 : businessType == BusinessType.labour
                                     ? context.l10n.noLabourAdded
-                                    : context.l10n.noTenantsAdded)
+                                    : businessType == BusinessType.hotel
+                                        ? context.l10n.noBookingsAdded
+                                        : context.l10n.noTenantsAdded)
                         : context.l10n.noMatchingTenants,
                     style: TextStyle(
                       fontWeight: FontWeight.bold,
@@ -1250,7 +1289,9 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                                 ? context.l10n.addFirstStudent
                                 : businessType == BusinessType.labour
                                     ? context.l10n.addFirstLabour
-                                    : context.l10n.addFirstTenant,
+                                    : businessType == BusinessType.hotel
+                                        ? context.l10n.addFirstBooking
+                                        : context.l10n.addFirstTenant,
                         style: const TextStyle(fontWeight: FontWeight.bold),
                       ),
                     ),
@@ -1435,7 +1476,8 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(24),
-        onTap: _currentBusinessType(context) == BusinessType.roomPg
+        onTap: (_currentBusinessType(context) == BusinessType.roomPg ||
+                _currentBusinessType(context) == BusinessType.hotel)
             ? null
             : () {
                 Navigator.push(
@@ -1663,6 +1705,47 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                             ),
                           ],
                           if (_currentBusinessType(context) ==
+                                  BusinessType.hotel) ...[
+                            const SizedBox(width: 6),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 7,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: p.primarySoftBg,
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Text(
+                                l10n.nightsBadge(kirayedar.stayNights),
+                                style: TextStyle(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.bold,
+                                  color: p.primaryOnSoft,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 5),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 7,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: p.warningSoftBg,
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Text(
+                                l10n.guestsBadge(kirayedar.guestCount),
+                                style: TextStyle(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.bold,
+                                  color: p.warningOnSoft,
+                                ),
+                              ),
+                            ),
+                          ],
+                          if (_currentBusinessType(context) ==
                                   BusinessType.labour &&
                               kirayedar.monthlyRent > 0) ...[
                             const SizedBox(width: 6),
@@ -1729,7 +1812,11 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                       Icon(cycleIcon, size: 12, color: cycleTextColor),
                       const SizedBox(width: 4),
                       Text(
-                        cycleLabel,
+                        _currentBusinessType(context) == BusinessType.hotel
+                            ? l10n.bookingStatusLocalized(
+                                kirayedar.bookingStatus,
+                              )
+                            : cycleLabel,
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.bold,
@@ -1766,11 +1853,21 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                                   kirayedar.labourEarnedAmount,
                                   paid,
                                 )
-                              : fullRent > 0
-                                  ? (due <= 0
-                                      ? l10n.fullRentPaidSummary(fullRent)
-                                      : l10n.partialRentSummary(fullRent, paid))
-                                  : l10n.totalCollectedSoFar(paid),
+                              : _currentBusinessType(context) ==
+                                      BusinessType.hotel
+                                  ? l10n.hotelSummary(
+                                      kirayedar.stayNights,
+                                      kirayedar.hotelTotalBill,
+                                      paid,
+                                    )
+                                  : fullRent > 0
+                                      ? (due <= 0
+                                          ? l10n.fullRentPaidSummary(fullRent)
+                                          : l10n.partialRentSummary(
+                                              fullRent,
+                                              paid,
+                                            ))
+                                      : l10n.totalCollectedSoFar(paid),
                           style: TextStyle(
                             fontSize: 13.5,
                             fontWeight: FontWeight.bold,
@@ -1868,8 +1965,15 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                           color: p.border.withValues(alpha: 0.7),
                         ),
                         _buildInfoColumn(
-                          l10n.nextDueDateCol,
-                          BillingCycleHelper.formatDate(kirayedar.nextDueDate),
+                          _currentBusinessType(context) == BusinessType.hotel
+                              ? l10n.checkOutDateLabel
+                              : l10n.nextDueDateCol,
+                          BillingCycleHelper.formatDate(
+                            _currentBusinessType(context) == BusinessType.hotel &&
+                                    kirayedar.checkOutDate != null
+                                ? kirayedar.checkOutDate!
+                                : kirayedar.nextDueDate,
+                          ),
                           isAlert: expiryStatus == CycleExpiryStatus.expired ||
                               expiryStatus == CycleExpiryStatus.endingSoon,
                         ),
@@ -1955,6 +2059,68 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
+                    if (_currentBusinessType(context) ==
+                        BusinessType.hotel) ...[
+                      InkWell(
+                        borderRadius: BorderRadius.circular(11),
+                        onTap: () {
+                          HapticFeedback.selectionClick();
+                          final next = kirayedar.bookingStatus == 'checked_in'
+                              ? 'checked_out'
+                              : 'checked_in';
+                          context.read<TenantBloc>().add(
+                                UpdateTenantEvent(
+                                  kirayedar.copyWith(bookingStatus: next),
+                                ),
+                              );
+                        },
+                        child: Container(
+                          margin: const EdgeInsets.only(right: 8),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 8,
+                          ),
+                          decoration: BoxDecoration(
+                            color: kirayedar.bookingStatus == 'checked_in'
+                                ? p.dangerSoftBg
+                                : p.successSoftBg,
+                            borderRadius: BorderRadius.circular(11),
+                            border: Border.all(
+                              color: kirayedar.bookingStatus == 'checked_in'
+                                  ? AppColors.danger.withValues(alpha: 0.35)
+                                  : AppColors.success.withValues(alpha: 0.4),
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                kirayedar.bookingStatus == 'checked_in'
+                                    ? Icons.logout_rounded
+                                    : Icons.login_rounded,
+                                size: 15,
+                                color: kirayedar.bookingStatus == 'checked_in'
+                                    ? p.dangerOnSoft
+                                    : p.successOnSoft,
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                kirayedar.bookingStatus == 'checked_in'
+                                    ? l10n.checkOutBtn
+                                    : l10n.checkInBtn,
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w800,
+                                  color: kirayedar.bookingStatus == 'checked_in'
+                                      ? p.dangerOnSoft
+                                      : p.successOnSoft,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
                     if (_currentBusinessType(context) == BusinessType.library ||
                         _currentBusinessType(context) == BusinessType.gym) ...[
                       Tooltip(

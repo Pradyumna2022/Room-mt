@@ -51,6 +51,8 @@ class _SettingsScreenState extends State<SettingsScreen>
         return const Color(0xFFEC4899);
       case BusinessType.labour:
         return const Color(0xFF10B981);
+      case BusinessType.hotel:
+        return const Color(0xFF0EA5E9);
     }
   }
 
@@ -65,6 +67,8 @@ class _SettingsScreenState extends State<SettingsScreen>
         return l10n.businessLibraryTitle;
       case BusinessType.labour:
         return l10n.businessLabourTitle;
+      case BusinessType.hotel:
+        return l10n.businessHotelTitle;
     }
   }
 
@@ -79,6 +83,8 @@ class _SettingsScreenState extends State<SettingsScreen>
         return l10n.businessLibraryDesc;
       case BusinessType.labour:
         return l10n.businessLabourDesc;
+      case BusinessType.hotel:
+        return l10n.businessHotelDesc;
     }
   }
 
